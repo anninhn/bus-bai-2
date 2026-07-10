@@ -1,0 +1,11 @@
+# Build output
+dist/
+node_modules/
+
+# OS / editor noise
+.DS_Store
+*.log
+
+# Local env / secrets
+.env
+.env.local

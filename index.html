@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bài 2 — Xe máy và xe buýt · VNExpress Data</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Merriweather:wght@400;700;900&display=swap" />
+  <link rel="stylesheet" href="/src/styles/article.css" />
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.css" />
+</head>
+<body>
+
+  <!-- ─────────────── Top bar ─────────────── -->
+  <header class="topbar">
+    <div class="topbar__brand">
+      <span class="topbar__brand-eyebrow">Metro Line 1 · Bài 2</span>
+    </div>
+    <nav class="topbar__dots" id="chapter-dots" aria-label="Mục lục"></nav>
+  </header>
+
+  <!-- ─────────────── Hero ─────────────── -->
+  <section class="hero" id="hero" data-chapter="0">
+    <div class="hero__inner">
+      <p class="hero__eyebrow">Bài 2 · Xe máy và xe buýt</p>
+      <h1 class="hero__title">Xe máy nhanh hơn xe buýt bao nhiêu lần?</h1>
+      <p class="hero__dek">
+        Thời gian di chuyển đến ga metro khác nhau như thế nào giữa xe máy và
+        xe buýt? Hãy khám phá hành trình của bạn so với cả thành phố.
+      </p>
+    </div>
+  </section>
+
+  <!-- ─────────────── Prologue ─────────────── -->
+  <section class="text-section" id="text-prologue" data-chapter="0">
+    <div class="text-section__inner">
+      <h2 class="text-section__title">Xe buýt đưa bạn đến ga — hay xe máy?</h2>
+      <div class="text-section__body">
+        <p>Metro Line 1 đã chạy, nhưng chặng đầu mile cuối — từ nhà ra ga — vẫn quyết định việc người dân có thực sự dùng metro hay không. Ở TP.HCM, hai lựa chọn phổ biến nhất cho chặng này là xe máy (đi thẳng) và xe buýt (đi bộ ra trạm, đợi, chuyển tuyến).</p>
+        <p>Bài này so sành thời gian di chuyển của hai loại hình tới 14 ga metro, theo từng khung giờ trong ngày, và cho phép bạn nhập chính xác điểm xuất phát của mình để xem chênh lệch.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─────────────── Ch1 — Planner + TTR Map ─────────────── -->
+  <section class="ch1" id="ch1" data-chapter="1">
+    <!-- Landing: full-view planner, sits above the map -->
+    <div class="ch1-landing" id="ch1-landing">
+      <div class="ch1-landing__head">
+        <h2 class="ch1-landing__title">Hành trình của bạn đến ga</h2>
+        <p class="ch1-landing__dek">
+          Cho biết điểm xuất phát, ga đến và giờ xuất phát để xem xe buýt chậm hơn
+          xe máy bao nhiêu lần. Màu càng đỏ = xe buýt càng chậm.
+        </p>
+      </div>
+
+      <!-- Planner: hero search (origin) + context row (station/time/submit). Relocates into the map on submit. -->
+      <div class="ch1-planner" id="ch1-planner">
+        <!-- Mobile-only trigger: collapses the planner to a button on the map. -->
+        <button class="ch1-planner__trigger" id="ch1-planner-trigger" type="button" aria-expanded="false">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+          <span class="ch1-planner__trigger-label" id="ch1-planner-trigger-label">Tìm điểm xuất phát</span>
+          <svg class="ch1-planner__trigger-chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+        <div class="ch1-planner__origin">
+          <div class="ch1-search__field" id="ch1-search-field">
+            <svg class="ch1-search__icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+            <span class="ch1-search__spinner" aria-hidden="true"></span>
+            <input id="ch1-search-input" type="text" placeholder="Nhập địa chỉ xuất phát…" autocomplete="off" enterkeyhint="search" />
+            <button id="ch1-search-clear" class="ch1-search__clear" type="button" aria-label="Xóa điểm xuất phát" tabindex="-1">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 6l12 12M18 6L6 18"/></svg>
+            </button>
+            <button id="ch1-locate-btn" class="ch1-search__locate" title="Dùng vị trí của tôi" aria-label="Định vị">
+              <svg class="ch1-search__locate-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+            </button>
+          </div>
+          <p class="ch1-search__error" id="ch1-search-error">Không định vị được — hãy thử nhập địa chỉ</p>
+          <ul id="ch1-search-results" class="ch1-search-results"></ul>
+        </div>
+
+        <div class="ch1-planner__station">
+          <button class="station-trigger" id="ch1-station-trigger" aria-haspopup="listbox" aria-expanded="false">
+            <span class="station-trigger__dot"></span>
+            <span class="station-trigger__name" id="ch1-station-trigger-name">—</span>
+            <svg class="station-trigger__arrow" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+          <div class="station-popover" id="ch1-station-popover" style="display:none"></div>
+        </div>
+
+        <div class="ch1-planner__time">
+          <button id="ch1-play-btn" class="ch1-controls__play" aria-label="Phát">
+            <svg id="ch1-icon-play" viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M6 4l14 8-14 8z"/></svg>
+            <svg id="ch1-icon-pause" viewBox="0 0 24 24" width="14" height="14" fill="currentColor" style="display:none"><rect x="5" y="4" width="5" height="16"/><rect x="14" y="4" width="5" height="16"/></svg>
+          </button>
+          <input id="ch1-time-input" type="time" class="ch1-time-input" min="05:00" max="22:45" step="900" value="05:00" />
+        </div>
+
+        <button class="ch1-planner__submit" id="ch1-planner-submit" type="button">
+          So sánh thời gian di chuyển
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 4v16M6 14l6 6 6-6"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Stage: map + overlays. Planner relocates here on submit. -->
+    <div class="ch1__stage">
+      <div id="ch1-map" class="ch1-map"></div>
+      <span id="ch1-placeholder-badge" class="data-badge">Dữ liệu mẫu — chờ data thật</span>
+      <div class="ch1-legend">
+        <span class="ch1-legend__title">Xe buýt chậm hơn xe máy</span>
+        <div class="ch1-legend__bar"></div>
+        <div class="ch1-legend__labels">
+          <span>1×<br><i>ngang bằng</i></span>
+          <span>2×</span>
+          <span>3×+<br><i>áp đảo</i></span>
+        </div>
+      </div>
+      <div class="ch1-result">
+        <div id="ch1-result-empty" class="ch1-result__empty">
+          Chọn một ô trên bản đồ — hoặc định vị / tìm địa chỉ — để xem xe buýt chậm hơn xe máy bao nhiêu lần.
+        </div>
+        <div id="ch1-result-values" class="ch1-result__values" style="display:none">
+          <p class="ch1-result__route">
+            Từ <b id="ch1-r-origin">vị trí bạn chọn</b> đến ga <b id="ch1-r-station">—</b>
+          </p>
+          <div class="ch1-result__big">
+            <b><span id="ch1-r-ttr">—</span><small>×</small></b>
+            <span>GTCC chậm hơn xe máy</span>
+          </div>
+          <div id="ch1-chart" class="ch1-result__chart"></div>
+          <ul class="ch1-result__notes">
+            <li><sup>(1)</sup> Hành trình giao thông công cộng có thể bao gồm: đi bộ, xe buýt, metro.</li>
+            <li><sup>(2)</sup> Thời gian di chuyển bằng xe máy trung bình trong ngày.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─────────────── Ch2 — TTR temporal line ─────────────── -->
+  <section class="scroll-section" id="ch2" data-chapter="2">
+    <div class="scroll-section__sticky scroll-section__sticky--chart">
+      <div class="chart-pane">
+        <div class="chart-pane__head">
+          <span class="chart-pane__eyebrow">Chương 2</span>
+          <h2 class="chart-pane__title">Xe buýt chậm hơn xe máy bao nhiêu lần trong ngày?</h2>
+        </div>
+        <div id="ch2-chart" class="chart-canvas"></div>
+        <span id="ch2-placeholder-badge" class="data-badge">Dữ liệu mẫu — chờ data thật</span>
+      </div>
+    </div>
+    <div class="scroll-section__steps" id="ch2-steps">
+      <article class="step">
+        <div class="step__card">
+          <h2 class="step__title">Trung bình: xe buýt chậm hơn nhiều</h2>
+          <p class="step__dek">
+            Trên toàn thành phố, thời gian đi xe buýt đến ga trung bình chậm hơn
+            xe máy khoảng <b>XX–YY lần</b>. TTR (tỉ số thời gian di chuyển) hầu
+            như luôn nằm trên 1.0 — ngưỡng mà tại đó hai loại hình cân bằng nhau.
+          </p>
+        </div>
+      </article>
+      <article class="step">
+        <div class="step__card">
+          <h2 class="step__title">Cao điểm sáng và chiều: xe buýt đỡ thiệt hơn</h2>
+          <p class="step__dek">
+            Vào khung giờ cao điểm (07:00–08:45 và 17:00–18:45), TTR thấp hơn
+            giữa ngày: xe máy cũng bị kẹt xe, nên khoảng cách với xe buýt thu hẹp
+            lại. Xu hướng này nhất quán trên mọi ngưỡng thời gian.
+          </p>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- ─────────────── Ch3 — TTR per station dot plot ─────────────── -->
+  <section class="scroll-section" id="ch3" data-chapter="3">
+    <div class="scroll-section__sticky scroll-section__sticky--chart">
+      <div class="chart-pane">
+        <div class="chart-pane__head">
+          <span class="chart-pane__eyebrow">Chương 3</span>
+          <h2 class="chart-pane__title">Càng gần nhà ga, xe buýt càng kém cạnh tranh</h2>
+        </div>
+        <div id="ch3-chart" class="chart-canvas"></div>
+        <span id="ch3-placeholder-badge" class="data-badge">Dữ liệu mẫu — chờ data thật</span>
+      </div>
+    </div>
+    <div class="scroll-section__steps" id="ch3-steps">
+      <article class="step">
+        <div class="step__card">
+          <h2 class="step__title">Ba ga trung tâm: TTR cao nhất</h2>
+          <p class="step__dek">
+            Bến Thành, Nhà hát TP và Ba Son — ba ga trung tâm — có TTR cao nhất
+            cả ngày (&gt; 2 lần). Người dân quanh các ga này đi xe buýt chậm hơn
+            xe máy rõ rệt nhất.
+          </p>
+        </div>
+      </article>
+      <article class="step">
+        <div class="step__card">
+          <h2 class="step__title">Xa trung tâm: khoảng cách hẹp lại</h2>
+          <p class="step__dek">
+            Các ga ở ngoại vi (Thủ Đức, Khu CNC, Đại học QG, Suối Tiên) có TTR
+            thấp hơn, nhưng rất ít nơi xe buýt thực sự bắt kịp xe máy. Lợi thế
+            thời gian của xe máy vẫn áp đảo trên phần lớn mạng lưới.
+          </p>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- ─────────────── Epilogue ─────────────── -->
+  <section class="text-section" id="text-epilogue" data-chapter="3">
+    <div class="text-section__inner">
+      <h2 class="text-section__title">Lợi thế thời gian của xe máy</h2>
+      <div class="text-section__body">
+        <p>Các khu vực gần nhà ga — đặc biệt là các ga trung tâm như Bến Thành — việc di chuyển bằng xe buýt có xu hướng kém cạnh tranh nhất: thời gian di chuyển lâu hơn nhiều lần so với xe máy. Ở các ga càng xa trung tâm, khoảng cách chênh lệch nhỏ hơn, nhưng rất ít nơi xe buýt thực sự cạnh tranh được.</p>
+        <p>Điều này cho thấy lợi thế về thời gian di chuyển của xe máy vẫn áp đảo trên phần lớn mạng lưới giao thông công cộng — một thách thức lớn cho việc hút người dân sang metro nếu không giải quyết trọn gói chặng đầu mile cuối.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─────────────── Scroll hint ─────────────── -->
+  <div class="scroll-hint" id="scroll-hint" aria-hidden="true">
+    <span class="scroll-hint__label">Cuộn để đọc</span>
+    <svg class="scroll-hint__chevrons" viewBox="0 0 24 60" width="18" height="44">
+      <path d="M4 14 L12 22 L20 14" stroke="currentColor" stroke-width="1.8" fill="none" opacity="0.3" />
+      <path d="M4 28 L12 36 L20 28" stroke="currentColor" stroke-width="1.8" fill="none" opacity="0.6" />
+      <path d="M4 42 L12 50 L20 42" stroke="currentColor" stroke-width="1.8" fill="none" opacity="1" />
+    </svg>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
