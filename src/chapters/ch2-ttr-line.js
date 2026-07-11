@@ -7,6 +7,8 @@
  *
  * Pattern B (CLAUDE.md): chart sticky 64vh, IntersectionObserver trên
  * .step__card để trigger highlight đồng bộ với narrative.
+ *   Beat 1 → đường TTR nổi bật, well above 1.0 (~2× story)
+ *   Beat 2 → markArea cao điểm sáng/chiều được nhấn mạnh
  *
  * NO i18n — toàn bộ text tiếng Việt inline.
  */
@@ -19,7 +21,36 @@ const C = {
     accent: '#0891b2',
     accentWarm: '#f97316',
     accentGreen: '#16a34a',
-    peak: 'rgba(245, 158, 11, 0.10)',
+};
+
+// Per-state visual presets. Neutral = init (no highlight). beat1/beat2 = on
+// card enter. Rebuilds the series each state switch (markArea is part of
+// series, so partial updates are fragile — full setOption is cleaner).
+const STATES = {
+    neutral: {
+        line: 'rgba(148, 163, 184, 0.75)',
+        areaTop: 'rgba(148, 163, 184, 0.16)',
+        areaBottom: 'rgba(148, 163, 184, 0)',
+        peak: 'rgba(245, 158, 11, 0.05)',
+        peakLabel: 'rgba(245, 158, 11, 0.4)',
+        lineWidth: 2.5,
+    },
+    beat1: {
+        line: C.accentWarm,
+        areaTop: 'rgba(249, 115, 22, 0.34)',
+        areaBottom: 'rgba(249, 115, 22, 0)',
+        peak: 'rgba(245, 158, 11, 0.06)',
+        peakLabel: 'rgba(245, 158, 11, 0.45)',
+        lineWidth: 3.5,
+    },
+    beat2: {
+        line: C.accentWarm,
+        areaTop: 'rgba(249, 115, 22, 0.20)',
+        areaBottom: 'rgba(249, 115, 22, 0)',
+        peak: 'rgba(245, 158, 11, 0.26)',
+        peakLabel: '#f59e0b',
+        lineWidth: 3,
+    },
 };
 
 export async function initCh2() {
@@ -40,7 +71,8 @@ export async function initCh2() {
     const avg = data.avg_ttr || [];
 
     const chart = echarts.init(el);
-    chart.setOption({
+
+    const buildOption = (s) => ({
         backgroundColor: 'transparent',
         textStyle: { fontFamily: "'Inter', -apple-system, sans-serif" },
         grid: { top: 50, bottom: 48, left: 56, right: 28, containLabel: true },
@@ -70,6 +102,8 @@ export async function initCh2() {
         yAxis: {
             type: 'value',
             name: 'TTR (lần)',
+            min: 1.0,
+            max: 2.5,
             nameTextStyle: { color: C.textMuted, fontSize: 11 },
             axisLabel: { color: C.textMuted, formatter: (v) => v.toFixed(1) },
             axisLine: { show: false },
@@ -82,32 +116,60 @@ export async function initCh2() {
                 smooth: true,
                 symbol: 'none',
                 data: avg,
-                lineStyle: { width: 3, color: C.accentWarm },
+                lineStyle: { width: s.lineWidth, color: s.line },
                 areaStyle: {
                     color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-                        { offset: 0, color: 'rgba(249, 115, 22, 0.32)' },
-                        { offset: 1, color: 'rgba(249, 115, 22, 0)' },
+                        { offset: 0, color: s.areaTop },
+                        { offset: 1, color: s.areaBottom },
                     ]),
                 },
                 markArea: {
                     silent: true,
-                    itemStyle: { color: C.peak, borderColor: 'transparent' },
-                    label: { color: C.accentWarm, fontSize: 10, fontWeight: 600 },
+                    itemStyle: { color: s.peak, borderColor: 'transparent' },
+                    label: { color: s.peakLabel, fontSize: 10, fontWeight: 600 },
                     data: [
-                        [{ coord: ['07:00'] }, { coord: ['08:45'], label: { formatter: 'CAO ĐIỂM SÁNG' } }],
-                        [{ coord: ['17:00'] }, { coord: ['18:45'], label: { formatter: 'CAO ĐIỂM CHIỀU' } }],
+                        [{ coord: ['06:00'] }, { coord: ['08:00'], label: { formatter: 'CAO ĐIỂM SÁNG' } }],
+                        [{ coord: ['16:00'] }, { coord: ['18:00'], label: { formatter: 'CAO ĐIỂM CHIỀU' } }],
                     ],
                 },
-                markLine: {
+            },
+            {
+                // Competitiveness zone band (1,2–1,5×) — vùng GTCC bắt đầu
+                // cạnh tranh tốt với phương tiện cá nhân. Constant across states.
+                type: 'scatter',
+                data: [],
+                markArea: {
                     silent: true,
-                    symbol: 'none',
-                    lineStyle: { color: C.accentGreen, type: 'dashed', width: 1.5 },
-                    label: { color: C.accentGreen, formatter: 'TTR 1.0 (cạnh tranh)', fontSize: 10, position: 'insideEndTop' },
-                    data: [{ yAxis: 1 }],
+                    itemStyle: { color: 'rgba(22, 163, 74, 0.10)', borderColor: 'rgba(22, 163, 74, 0.5)', borderWidth: 1, borderType: 'dashed' },
+                    label: { color: C.accentGreen, formatter: 'Vùng cạnh tranh 1,2–1,5×', fontSize: 10, position: 'insideTopRight' },
+                    data: [[{ yAxis: 1.2 }, { yAxis: 1.5 }]],
                 },
             },
         ],
     });
+
+    // Init neutral — reader hasn't reached a card yet.
+    chart.setOption(buildOption(STATES.neutral));
+
+    // ── Pattern B: IntersectionObserver trên .step__card ──────────
+    // Robust multi-card: track set of intersecting cards, apply the highest
+    // beat number. When none intersect, reset to neutral.
+    const steps = document.querySelectorAll('#ch2-steps .step');
+    const intersecting = new Set();
+    const cardObserver = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            const beat = entry.target.dataset.beat;
+            if (entry.isIntersecting) intersecting.add(beat);
+            else intersecting.delete(beat);
+        });
+        if (intersecting.size === 0) {
+            chart.setOption(buildOption(STATES.neutral));
+        } else {
+            const key = `beat${Math.max(...[...intersecting].map(Number))}`;
+            chart.setOption(buildOption(STATES[key] || STATES.neutral));
+        }
+    }, { threshold: 0.05 });
+    steps.forEach(step => cardObserver.observe(step));
 
     const resize = () => chart.resize();
     window.addEventListener('resize', resize);

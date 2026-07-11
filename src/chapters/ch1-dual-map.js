@@ -16,24 +16,31 @@
  */
 import maplibregl from 'maplibre-gl';
 import * as echarts from 'echarts';
-import { cellToBoundary, latLngToCell } from 'h3-js';
+import { cellToBoundary, latLngToCell, cellToLatLng } from 'h3-js';
 import { METRO_STATIONS, METRO_LINE_COORDS, MAP_STYLE_DARK } from '../constants.js';
 
 const MAP_CENTER = [106.755, 10.805];
 const MAP_ZOOM = 10.8;
 const H3_RESOLUTION = 9;
 
-// TTR color ramp (ratio). Same encoding whether 2D or 3D.
+// TTR color ramp — Spectral palette shared with Bài 1 for visual consistency.
+// TTR 1× (ngang bằng) → purple; TTR 3×+ (áp đảo) → dark red.
 const TTR_COLOR_EXPR = [
     'case',
     ['>', ['coalesce', ['get', 'ttr'], -1], -1],
     [
         'interpolate', ['linear'], ['get', 'ttr'],
-        1.0, '#22c55e',
-        1.5, '#84cc16',
-        2.0, '#eab308',
-        2.5, '#f97316',
-        3.0, '#ef4444',
+        1.0, '#5E4FA2',
+        1.2, '#437FB4',
+        1.4, '#56ADAE',
+        1.6, '#89CFA5',
+        1.8, '#BEE5A0',
+        2.0, '#E7F5A3',
+        2.2, '#FEE395',
+        2.4, '#F88E53',
+        2.6, '#E85E49',
+        2.8, '#CA324A',
+        3.0, '#9E0142',
     ],
     'rgba(0,0,0,0)',
 ];
@@ -68,7 +75,6 @@ function createTtrMap(container) {
         minZoom: 9,
         maxZoom: 15,
     });
-    map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right');
 
     map.on('load', () => {
         map.addSource('h3', { type: 'geojson', data: geojson });
@@ -97,7 +103,7 @@ function createTtrMap(container) {
         map.addSource('metro', { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: METRO_LINE_COORDS } } });
         map.addLayer({ id: 'metro-line', type: 'line', source: 'metro', paint: { 'line-color': '#ec4899', 'line-width': 2.5, 'line-opacity': 0.85 } });
 
-        const stFeat = METRO_STATIONS.map(s => ({ type: 'Feature', properties: { name: s.name }, geometry: { type: 'Point', coordinates: [s.lng, s.lat] } }));
+        const stFeat = METRO_STATIONS.map(s => ({ type: 'Feature', properties: { name: s.name, stationId: s.id }, geometry: { type: 'Point', coordinates: [s.lng, s.lat] } }));
         map.addSource('stations', { type: 'geojson', data: { type: 'FeatureCollection', features: stFeat } });
         map.addLayer({ id: 'station-circle', type: 'circle', source: 'stations', paint: { 'circle-radius': 5, 'circle-color': '#ec4899', 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 1.5 } });
         map.addLayer({
@@ -199,9 +205,28 @@ function createTtrMap(container) {
         map.getSource('pin')?.setData({ type: 'FeatureCollection', features: [] });
     }
 
+    // Highlight the destination station (bigger circle + thicker stroke).
+    function setStationHighlight(stationId) {
+        if (!loaded) return;
+        map.setPaintProperty('station-circle', 'circle-radius', ['case', ['==', ['get', 'stationId'], stationId], 8, 5]);
+        map.setPaintProperty('station-circle', 'circle-stroke-width', ['case', ['==', ['get', 'stationId'], stationId], 3, 1.5]);
+    }
+
+    function flyToCell(h3id) {
+        if (!loaded) return;
+        const [lat, lng] = cellToLatLng(h3id);
+        map.flyTo({ center: [lng, lat], zoom: 13, duration: 800 });
+    }
+
+    function flyToPoint(lat, lng) {
+        if (!loaded) return;
+        map.flyTo({ center: [lng, lat], zoom: 12, duration: 800 });
+    }
+
     return {
         map, ready, setCellClickHandler,
-        setStationData, setStep,
+        setStationData, setStep, setStationHighlight,
+        flyToCell, flyToPoint,
         getCellBus, getCellMoto, getCellTtr, getCell,
         findCell, highlightCell, clearHighlight, setPin, clearPin,
     };
@@ -228,12 +253,6 @@ export async function initCh1() {
 
     const mapEl = document.getElementById('ch1-map');
     if (!mapEl) return;
-
-    // Anchor the legend to the map container so it sits on the map at every
-    // viewport (the stage becomes a flex column on mobile — a stage-anchored
-    // legend would drift down into the result panel).
-    const legend = section.querySelector('.ch1-legend');
-    if (legend) mapEl.appendChild(legend);
 
     // ── Station list — ordered by ttr_station.json's `order` field ──
     let stations = METRO_STATIONS.map(s => ({ id: s.id, name: s.name }));
@@ -265,7 +284,6 @@ export async function initCh1() {
     const trigger = document.getElementById('ch1-station-trigger');
     const triggerName = document.getElementById('ch1-station-trigger-name');
     const popover = document.getElementById('ch1-station-popover');
-    const placeholder = document.getElementById('ch1-placeholder-badge');
     let selectedStationId = stations[0].id;
     let selectedStationName = stations[0].name;
 
@@ -368,7 +386,10 @@ export async function initCh1() {
     playBtn?.addEventListener('click', togglePlay);
     timeInput?.addEventListener('change', () => {
         if (isPlaying) togglePlay();
-        if (!timeInput.value || !departures.length) return;
+        if (!departures.length) return;
+        // Empty/invalid entry → restore the current departure so the field
+        // never sits blank.
+        if (!timeInput.value) { timeInput.value = departures[currentStep]; return; }
         const step = timeToStep(timeInput.value);
         applyStep(step);   // snaps the input back to the exact departure value
     });
@@ -384,6 +405,8 @@ export async function initCh1() {
     const rTtr = document.getElementById('ch1-r-ttr');
     const rEmpty = document.getElementById('ch1-result-empty');
     const rValues = document.getElementById('ch1-result-values');
+    const rMsg = document.getElementById('ch1-result-msg');
+    const rMetrics = document.getElementById('ch1-result-metrics');
     const chartEl = document.getElementById('ch1-chart');
 
     function ensureChart() {
@@ -392,14 +415,41 @@ export async function initCh1() {
         window.addEventListener('resize', () => chart && chart.resize());
     }
 
-    function updateResultForStep(step) {
-        if (!selectedH3) return;
-        const ttr = ttrMap.getCellTtr(selectedH3, step);
+    // State: no selection → show the default prompt, hide the values box.
+    function showEmpty() {
+        selectedH3 = null;
+        ttrMap.clearHighlight();
+        if (rEmpty) rEmpty.style.display = '';
+        if (rValues) rValues.style.display = 'none';
+    }
 
+    // State: origin selected but no data (out of coverage OR no bus at this hour).
+    function showResultMessage(msg) {
         if (rEmpty) rEmpty.style.display = 'none';
         if (rValues) rValues.style.display = '';
-        if (rTtr) rTtr.textContent = (ttr != null && isFinite(ttr)) ? ttr.toFixed(2) : '—';
+        if (rMsg) { rMsg.textContent = msg; rMsg.style.display = ''; }
+        if (rMetrics) rMetrics.style.display = 'none';
+    }
 
+    // State: normal metrics (TTR + chart).
+    function showMetrics() {
+        if (rEmpty) rEmpty.style.display = 'none';
+        if (rValues) rValues.style.display = '';
+        if (rMsg) rMsg.style.display = 'none';
+        if (rMetrics) rMetrics.style.display = '';
+        if (chart) chart.resize();
+    }
+
+    function updateResultForStep(step) {
+        if (!selectedH3) return;
+        const bus = ttrMap.getCellBus(selectedH3, step);
+        if (bus == null) {
+            showResultMessage('Không có phương tiện công cộng phục vụ lộ trình này vào khung giờ đã chọn.');
+            return;
+        }
+        showMetrics();
+        const ttr = ttrMap.getCellTtr(selectedH3, step);
+        if (rTtr) rTtr.textContent = (ttr != null && isFinite(ttr)) ? ttr.toFixed(2) : '—';
         ensureChart();
         renderChart(step);
     }
@@ -437,8 +487,8 @@ export async function initCh1() {
             series: [{
                 type: 'bar',
                 data: [
-                    { value: bt, itemStyle: { color: '#f97316' } },
-                    { value: mt, itemStyle: { color: '#22c55e' } },
+                    { value: bt, itemStyle: { color: '#0891b2' } },
+                    { value: mt, itemStyle: { color: '#f97316' } },
                 ],
                 barWidth: '36%',
                 label: {
@@ -464,15 +514,9 @@ export async function initCh1() {
         selectedH3 = h3id;
         if (label) selectedOriginLabel = label;
         ttrMap.highlightCell(h3id);
+        ttrMap.flyToCell(h3id);
         updateRouteLine();
         updateResultForStep(currentStep);
-    }
-
-    function showEmpty() {
-        selectedH3 = null;
-        ttrMap.clearHighlight();
-        if (rEmpty) rEmpty.style.display = '';
-        if (rValues) rValues.style.display = 'none';
     }
 
     // Click on map → select that cell (clear any prior pin).
@@ -487,8 +531,15 @@ export async function initCh1() {
         if (label) selectedOriginLabel = label;
         ttrMap.setPin(lat, lng);
         const cell = ttrMap.findCell(lat, lng);
-        if (cell) selectOrigin(cell.h3id);
-        else showEmpty();
+        if (cell) {
+            selectOrigin(cell.h3id);
+        } else {
+            selectedH3 = null;
+            ttrMap.clearHighlight();
+            ttrMap.flyToPoint(lat, lng);
+            showResultMessage('Vị trí này nằm ngoài phạm vi tiếp cận metro trong 1 giờ bằng giao thông công cộng.');
+            updateRouteLine();
+        }
     }
 
     async function selectStation(id, name) {
@@ -504,16 +555,16 @@ export async function initCh1() {
             data = await loadStation(id);
         } catch (e) {
             console.error('[ch1] station load failed', e);
-            if (placeholder) placeholder.style.display = '';
             return;
         }
-        if (placeholder) placeholder.style.display = 'none';
         departures = data.departures || [];
         if (timeInput && departures.length) {
             timeInput.min = departures[0];
             timeInput.max = departures[departures.length - 1];
+            timeInput.step = 900;   // 15-min intervals, enforced in JS too
         }
         ttrMap.setStationData(data);
+        ttrMap.setStationHighlight(id);
         const step = Math.min(currentStep, Math.max(0, departures.length - 1));
         applyStep(step);
         // Re-anchor the origin onto the new station's cell set.
@@ -534,7 +585,16 @@ export async function initCh1() {
     function clearGeoError() { searchField?.classList.remove('has-error'); }
 
     function geolocate() {
-        if (!navigator.geolocation) { showGeoError(); return; }
+        if (!navigator.geolocation) {
+            console.warn('[ch1] geolocation: API not supported');
+            showGeoError();
+            return;
+        }
+        if (!window.isSecureContext) {
+            console.warn('[ch1] geolocation: blocked — not a secure context (needs HTTPS or localhost)');
+            showGeoError();
+            return;
+        }
         locateBtn?.classList.add('is-busy');
         navigator.geolocation.getCurrentPosition(
             (pos) => {
@@ -542,26 +602,29 @@ export async function initCh1() {
                 clearGeoError();
                 applyLocation(pos.coords.latitude, pos.coords.longitude, 'vị trí của bạn');
             },
-            () => {
+            (err) => {
                 locateBtn?.classList.remove('is-busy');
+                console.warn('[ch1] geolocation error:', err.code, err.message);
                 showGeoError();
             },
             { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 },
         );
     }
-    locateBtn?.addEventListener('click', () => { geolocate(); enterMapMode(); });
-    // Submit: enter map mode, then collapse the mobile planner back to its
-    // trigger button (desktop compact hides submit, so this only matters on mobile).
+    locateBtn?.addEventListener('click', () => { geolocate(); revealMap(); });
+
+    // Mobile trigger: tap the collapsed pill to expand the full editor overlay.
     const plannerEl = document.getElementById('ch1-planner');
     const plannerTrigger = document.getElementById('ch1-planner-trigger');
-    function collapsePlanner() { plannerEl?.classList.remove('is-expanded'); }
     plannerTrigger?.addEventListener('click', () => {
         const expanded = plannerEl?.classList.toggle('is-expanded');
         plannerTrigger.setAttribute('aria-expanded', expanded ? 'true' : 'false');
     });
+    // Submit: scroll to the map + close the dropdown + collapse the mobile
+    // editor. The planner is sticky, so nothing relocates anymore.
     document.getElementById('ch1-planner-submit')?.addEventListener('click', () => {
-        enterMapMode();
-        collapsePlanner();
+        revealMap();
+        if (searchResults) searchResults.innerHTML = '';
+        plannerEl?.classList.remove('is-expanded');
     });
 
     // ── Address search (Nominatim) ── floating on map; Enter scrolls to map ──
@@ -570,27 +633,76 @@ export async function initCh1() {
     let searchTimer = null;
     let lastResults = [];
 
-    // ── Planner landing → compact transition ──
-    // Relocate #ch1-planner from .ch1-landing into .ch1__stage (DOM move keeps
-    // all event listeners), collapse the landing, then scroll to the map.
-    let mapMode = false;
-    function enterMapMode() {
-        if (!mapMode) {
-            mapMode = true;
-            const planner = document.getElementById('ch1-planner');
-            const stage = document.querySelector('.ch1__stage');
-            if (planner && stage) stage.appendChild(planner);
-            section.classList.add('is-active');
-        }
-        revealMap();
+    // ── Planner sticky → compact pill ──
+    // The planner is `position: sticky` under the topbar. We detect when it
+    // visually pins by comparing its bounding-rect top to the sticky threshold.
+    // NOTE: a sentinel element doesn't work here — realign() sets a negative
+    // margin-top on the planner (to pull it into the hero), which desynchronizes
+    // a sentinel's flow position from the planner's actual sticky boundary by
+    // ~cardH px. A direct rect comparison avoids that mismatch entirely.
+    let stickyTop = plannerEl ? (parseInt(getComputedStyle(plannerEl).top, 10) || 64) : 64;
+    let _pinned = false;
+    function updatePinned() {
+        if (!plannerEl) return;
+        // When pinned (stuck), the planner's top locks at `stickyTop`.
+        // When free (in the hero), its top sits well below that.
+        const pinned = plannerEl.getBoundingClientRect().top <= stickyTop + 2;
+        if (pinned === _pinned) return;
+        _pinned = pinned;
+        plannerEl.classList.toggle('is-pinned', pinned);
+        if (pinned && searchResults) searchResults.innerHTML = '';
+        if (!pinned) plannerEl.classList.remove('is-expanded');   // back to hero → collapse
+    }
+    let _pinRaf = null;
+    window.addEventListener('scroll', () => {
+        if (_pinRaf) return;
+        _pinRaf = requestAnimationFrame(() => { _pinRaf = null; updatePinned(); });
+    }, { passive: true });
+
+    // ── Hero ↔ planner vertical alignment ──
+    // Hero is always 100svh. JS measures the card height, then sets the
+    // planner's margin-top/bottom so that:
+    //   • The card overlaps the hero's bottom (fully visible, lifted LIFT px
+    //     above the fold).
+    //   • margin-bottom pushes the stage BELOW the fold — map never peeks.
+    //   stage_top = 100svh + cardH + LIFT + BUFFER  (always well past the fold)
+    if (plannerEl) {
+        const LIFT = 80;
+        const BUFFER = 10;
+        const realign = () => {
+            // Measure in the default (non-pinned) state for the full card height
+            const wasPinned = plannerEl.classList.contains('is-pinned');
+            plannerEl.classList.remove('is-pinned');
+            const cardH = plannerEl.offsetHeight;
+            if (wasPinned) plannerEl.classList.add('is-pinned');
+            // Pull planner up into the hero's bottom; push stage below the fold
+            plannerEl.style.marginTop = `${-(cardH + LIFT)}px`;
+            plannerEl.style.marginBottom = `${cardH + LIFT + BUFFER}px`;
+            stickyTop = parseInt(getComputedStyle(plannerEl).top, 10) || 64; // re-read (breakpoint may change top)
+            updatePinned();   // margins changed → recheck pin state
+        };
+        realign();
+        window.addEventListener('resize', realign);
     }
 
+    // ── Stage height: fill the viewport below the topbar exactly ──
+    // CSS uses calc(100svh - 60px) but svh ≠ innerHeight on some browsers and
+    // mobile URL-bar dynamics, causing the prologue to peek. Set the stage
+    // height in JS from the real innerHeight so revealMap lands pixel-perfect.
+    const stageEl = document.querySelector('.ch1__stage');
+    const _topbarH = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--topbar-h')) || 56;
+    function fitStageToViewport() {
+        if (stageEl) stageEl.style.height = `${window.innerHeight - _topbarH}px`;
+    }
+    fitStageToViewport();
+    window.addEventListener('resize', fitStageToViewport);
+
     function revealMap() {
-        const stage = document.querySelector('.ch1__stage');
-        if (!stage) return;
-        const rect = stage.getBoundingClientRect();
-        const target = window.scrollY + rect.top - 60;   // 60 ≈ topbar + gap
-        if (Math.abs(rect.top - 60) < 8) return;          // already in place
+        if (!stageEl) return;
+        fitStageToViewport();
+        const rect = stageEl.getBoundingClientRect();
+        const target = window.scrollY + rect.top - _topbarH;
+        if (Math.abs(rect.top - _topbarH) < 4) return;    // already in place
         window.scrollTo({ top: target, behavior: 'smooth' });
     }
 
@@ -629,7 +741,7 @@ export async function initCh1() {
             li.addEventListener('mousedown', (e) => {
                 e.preventDefault();
                 applyResult({ shortName: p.name, lat: p.lat, lon: p.lng });
-                enterMapMode();
+                revealMap();
             });
             searchResults.appendChild(li);
         });
@@ -651,7 +763,7 @@ export async function initCh1() {
             clearTimeout(searchTimer);
             geocode(q);
         }
-        enterMapMode();
+        revealMap();
     });
     document.addEventListener('click', (e) => {
         if (searchResults && !e.target.closest('.ch1-planner__origin')) searchResults.innerHTML = '';
@@ -672,11 +784,10 @@ export async function initCh1() {
         searchInput?.focus({ preventScroll: true });
     });
 
-    // Desktop-only autofocus: nudge when the landing card is well in view.
+    // Desktop-only autofocus: nudge when the planner scrolls into view.
     // Skipped on touch so the keyboard doesn't pop during scroll.
     if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
-        const landing = document.getElementById('ch1-landing');
-        if (landing && searchInput) {
+        if (plannerEl && searchInput) {
             let focused = false;
             const afObs = new IntersectionObserver((entries) => {
                 if (focused) return;
@@ -687,7 +798,7 @@ export async function initCh1() {
                     searchInput.focus({ preventScroll: true });
                 }
             }, { threshold: 0.5 });
-            afObs.observe(landing);
+            afObs.observe(plannerEl);
         }
     }
 
@@ -721,7 +832,7 @@ export async function initCh1() {
             li.addEventListener('mousedown', (e) => {
                 e.preventDefault();
                 applyResult(r);
-                enterMapMode();
+                revealMap();
             });
             searchResults.appendChild(li);
         });

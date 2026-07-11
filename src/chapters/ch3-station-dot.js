@@ -5,6 +5,12 @@
  * theo ngưỡng thời gian (≤15/30/45/60 phút). 4 chấm/ga, mỗi ngưỡng 1 màu.
  * Reference line TTR = 1.0 dashed green. Outlier 1.5×IQR đã được bỏ trong data.
  *
+ * Progressive reveal (spotlight) theo 3 beats (Pattern B, CLAUDE.md):
+ *   neutral → tất cả chấm faint (không highlight)
+ *   beat 1  → chỉ Bến Thành @60 phút sáng nổi (1 chấm, 2,02×)
+ *   beat 2  → 4 chấm của Bến Thành sáng (4 ngưỡng), rest faint
+ *   beat 3  → toàn bộ 14 ga sáng (full reveal)
+ *
  * NO i18n — toàn bộ text tiếng Việt inline.
  */
 import * as echarts from 'echarts';
@@ -16,8 +22,47 @@ const C = {
     accentGreen: '#16a34a',
 };
 
-// Threshold colors (cooler = shorter trip threshold). Matches time ramp idea.
+// Threshold colors (cooler = shorter trip threshold).
 const THRESHOLD_COLORS = ['#67e8f9', '#16a34a', '#eab308', '#f97316'];
+const FAINT = 'rgba(148, 163, 184, 0.16)'; // muted slate, low opacity
+const FOCUS_STATION = 'Bến Thành';
+const FOCUS_THRESHOLD = 3; // 60-min index (thresholds = [15,30,45,60])
+
+// Build per-state series. Spotlight approach: focal dots bright+sized,
+// non-focal dots faint+small. Neutral = all faint.
+function buildSeries(stations, thresholds, state) {
+    return thresholds.map((th, ti) => ({
+        name: `≤ ${th} phút`,
+        type: 'scatter',
+        data: stations
+            .map(s => {
+                const val = s.mean_ttr && s.mean_ttr[ti];
+                if (val == null) return null;
+
+                let color, opacity, size;
+                if (state === 'neutral') {
+                    color = FAINT; opacity = 1; size = 8;
+                } else if (state === 'beat1') {
+                    const isFocus = s.name === FOCUS_STATION && ti === FOCUS_THRESHOLD;
+                    color = isFocus ? THRESHOLD_COLORS[ti] : FAINT;
+                    opacity = 1; size = isFocus ? 20 : 8;
+                } else if (state === 'beat2') {
+                    const isFocus = s.name === FOCUS_STATION;
+                    color = isFocus ? THRESHOLD_COLORS[ti] : FAINT;
+                    opacity = 1; size = isFocus ? 15 : 8;
+                } else { // beat3 — full reveal
+                    color = THRESHOLD_COLORS[ti]; opacity = 1; size = 11;
+                }
+
+                return {
+                    value: [val, s.name],
+                    itemStyle: { color, opacity, borderColor: 'rgba(0,0,0,0.4)', borderWidth: 1 },
+                    symbolSize: size,
+                };
+            })
+            .filter(Boolean),
+    }));
+}
 
 export async function initCh3() {
     const el = document.getElementById('ch3-chart');
@@ -34,23 +79,12 @@ export async function initCh3() {
     if (badge) badge.style.display = placeholder ? '' : 'none';
 
     const thresholds = data.thresholds_min || [15, 30, 45, 60];
-    // Bến Thành on top → reverse axis so first station sits at the top.
     const stations = [...(data.stations || [])];
     const stationNames = stations.map(s => s.name);
 
-    // One series per threshold. Each point: [mean_ttr, stationName].
-    const series = thresholds.map((th, ti) => ({
-        name: `≤ ${th} phút`,
-        type: 'scatter',
-        symbolSize: 11,
-        itemStyle: { color: THRESHOLD_COLORS[ti], borderColor: 'rgba(0,0,0,0.4)', borderWidth: 1 },
-        data: stations
-            .map(s => (s.mean_ttr && s.mean_ttr[ti] != null) ? [s.mean_ttr[ti], s.name] : null)
-            .filter(Boolean),
-    }));
-
     const chart = echarts.init(el);
-    chart.setOption({
+
+    const buildOption = (state) => ({
         backgroundColor: 'transparent',
         textStyle: { fontFamily: "'Inter', -apple-system, sans-serif" },
         grid: { top: 40, bottom: 64, left: 120, right: 28, containLabel: false },
@@ -91,21 +125,45 @@ export async function initCh3() {
             axisTick: { show: false },
         },
         series: [
-            ...series,
+            ...buildSeries(stations, thresholds, state),
             {
-                // Reference line TTR = 1.0 — invisible series carrying a markLine.
+                // Competitiveness zone band (1,2–1,5×) — vùng GTCC bắt đầu
+                // cạnh tranh tốt với phương tiện cá nhân. Vertical band trên xAxis.
                 type: 'scatter',
                 data: [],
-                markLine: {
+                markArea: {
                     silent: true,
-                    symbol: 'none',
-                    lineStyle: { color: C.accentGreen, type: 'dashed', width: 1.5 },
-                    label: { color: C.accentGreen, formatter: 'TTR 1.0', fontSize: 10, position: 'insideEndTop' },
-                    data: [{ xAxis: 1 }],
+                    itemStyle: { color: 'rgba(22, 163, 74, 0.10)', borderColor: 'rgba(22, 163, 74, 0.5)', borderWidth: 1, borderType: 'dashed' },
+                    label: { color: C.accentGreen, formatter: 'Vùng cạnh tranh 1,2–1,5×', fontSize: 10, position: 'insideTop' },
+                    data: [[{ xAxis: 1.2 }, { xAxis: 1.5 }]],
                 },
             },
         ],
     });
+
+    // Init neutral — reader hasn't reached a card yet.
+    chart.setOption(buildOption('neutral'));
+
+    // ── Pattern B: IntersectionObserver trên .step__card ──────────
+    // Robust multi-card: track set of intersecting cards, apply the highest
+    // beat number (the card the reader is currently focused on). When none
+    // intersect, reset to neutral. Avoids flash-of-neutral between cards.
+    const steps = document.querySelectorAll('#ch3-steps .step');
+    const intersecting = new Set();
+    const cardObserver = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            const beat = entry.target.dataset.beat;
+            if (entry.isIntersecting) intersecting.add(beat);
+            else intersecting.delete(beat);
+        });
+        if (intersecting.size === 0) {
+            chart.setOption(buildOption('neutral'));
+        } else {
+            const max = Math.max(...[...intersecting].map(Number));
+            chart.setOption(buildOption(`beat${max}`));
+        }
+    }, { threshold: 0.05 });
+    steps.forEach(step => cardObserver.observe(step));
 
     const resize = () => chart.resize();
     window.addEventListener('resize', resize);

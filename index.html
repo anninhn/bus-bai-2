@@ -20,43 +20,22 @@
     <nav class="topbar__dots" id="chapter-dots" aria-label="Mục lục"></nav>
   </header>
 
-  <!-- ─────────────── Hero ─────────────── -->
-  <section class="hero" id="hero" data-chapter="0">
-    <div class="hero__inner">
+  <!-- ─────────────── Ch1 — Hero + sticky Planner + Map (personalization) ─────────────── -->
+  <section class="ch1" id="ch1" data-chapter="1">
+    <!-- Hero: title + dek. Planner follows immediately for first-frame interaction. -->
+    <div class="ch1__hero">
       <p class="hero__eyebrow">Bài 2 · Xe máy và xe buýt</p>
       <h1 class="hero__title">Xe máy nhanh hơn xe buýt bao nhiêu lần?</h1>
       <p class="hero__dek">
         Thời gian di chuyển đến ga metro khác nhau như thế nào giữa xe máy và
-        xe buýt? Hãy khám phá hành trình của bạn so với cả thành phố.
+        phương tiện công cộng? Hãy chọn địa điểm xuất phát, sau đó chọn nhà ga
+        đến và giờ xuất phát để so sánh. Bạn có thể định vị ngay tại vị trí hiện
+        tại của mình.
       </p>
     </div>
-  </section>
 
-  <!-- ─────────────── Prologue ─────────────── -->
-  <section class="text-section" id="text-prologue" data-chapter="0">
-    <div class="text-section__inner">
-      <h2 class="text-section__title">Xe buýt đưa bạn đến ga — hay xe máy?</h2>
-      <div class="text-section__body">
-        <p>Metro Line 1 đã chạy, nhưng chặng đầu mile cuối — từ nhà ra ga — vẫn quyết định việc người dân có thực sự dùng metro hay không. Ở TP.HCM, hai lựa chọn phổ biến nhất cho chặng này là xe máy (đi thẳng) và xe buýt (đi bộ ra trạm, đợi, chuyển tuyến).</p>
-        <p>Bài này so sành thời gian di chuyển của hai loại hình tới 14 ga metro, theo từng khung giờ trong ngày, và cho phép bạn nhập chính xác điểm xuất phát của mình để xem chênh lệch.</p>
-      </div>
-    </div>
-  </section>
-
-  <!-- ─────────────── Ch1 — Planner + TTR Map ─────────────── -->
-  <section class="ch1" id="ch1" data-chapter="1">
-    <!-- Landing: full-view planner, sits above the map -->
-    <div class="ch1-landing" id="ch1-landing">
-      <div class="ch1-landing__head">
-        <h2 class="ch1-landing__title">Hành trình của bạn đến ga</h2>
-        <p class="ch1-landing__dek">
-          Cho biết điểm xuất phát, ga đến và giờ xuất phát để xem xe buýt chậm hơn
-          xe máy bao nhiêu lần. Màu càng đỏ = xe buýt càng chậm.
-        </p>
-      </div>
-
-      <!-- Planner: hero search (origin) + context row (station/time/submit). Relocates into the map on submit. -->
-      <div class="ch1-planner" id="ch1-planner">
+    <!-- Sticky planner: pins under the topbar on scroll, follows the reader through the map. -->
+    <div class="ch1-planner" id="ch1-planner">
         <!-- Mobile-only trigger: collapses the planner to a button on the map. -->
         <button class="ch1-planner__trigger" id="ch1-planner-trigger" type="button" aria-expanded="false">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
@@ -80,6 +59,7 @@
         </div>
 
         <div class="ch1-planner__station">
+          <span class="ch1-planner__station-label">Ga đến</span>
           <button class="station-trigger" id="ch1-station-trigger" aria-haspopup="listbox" aria-expanded="false">
             <span class="station-trigger__dot"></span>
             <span class="station-trigger__name" id="ch1-station-trigger-name">—</span>
@@ -101,12 +81,10 @@
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 4v16M6 14l6 6 6-6"/></svg>
         </button>
       </div>
-    </div>
 
-    <!-- Stage: map + overlays. Planner relocates here on submit. -->
+    <!-- Stage: map + overlays. -->
     <div class="ch1__stage">
       <div id="ch1-map" class="ch1-map"></div>
-      <span id="ch1-placeholder-badge" class="data-badge">Dữ liệu mẫu — chờ data thật</span>
       <div class="ch1-legend">
         <span class="ch1-legend__title">Xe buýt chậm hơn xe máy</span>
         <div class="ch1-legend__bar"></div>
@@ -124,18 +102,22 @@
           <p class="ch1-result__route">
             Từ <b id="ch1-r-origin">vị trí bạn chọn</b> đến ga <b id="ch1-r-station">—</b>
           </p>
-          <div class="ch1-result__big">
-            <b><span id="ch1-r-ttr">—</span><small>×</small></b>
-            <span>GTCC chậm hơn xe máy</span>
+          <div id="ch1-result-msg" class="ch1-result__msg" style="display:none"></div>
+          <div id="ch1-result-metrics">
+            <div class="ch1-result__big">
+              <b><span id="ch1-r-ttr">—</span><small>×</small></b>
+              <span>GTCC chậm hơn xe máy</span>
+            </div>
+            <div id="ch1-chart" class="ch1-result__chart"></div>
+            <ul class="ch1-result__notes">
+              <li><sup>(1)</sup> Hành trình giao thông công cộng có thể bao gồm: đi bộ, xe buýt, metro.</li>
+              <li><sup>(2)</sup> Thời gian di chuyển bằng xe máy trung bình trong ngày.</li>
+            </ul>
           </div>
-          <div id="ch1-chart" class="ch1-result__chart"></div>
-          <ul class="ch1-result__notes">
-            <li><sup>(1)</sup> Hành trình giao thông công cộng có thể bao gồm: đi bộ, xe buýt, metro.</li>
-            <li><sup>(2)</sup> Thời gian di chuyển bằng xe máy trung bình trong ngày.</li>
-          </ul>
         </div>
       </div>
     </div>
+
   </section>
 
   <!-- ─────────────── Ch2 — TTR temporal line ─────────────── -->
@@ -143,31 +125,31 @@
     <div class="scroll-section__sticky scroll-section__sticky--chart">
       <div class="chart-pane">
         <div class="chart-pane__head">
-          <span class="chart-pane__eyebrow">Chương 2</span>
-          <h2 class="chart-pane__title">Xe buýt chậm hơn xe máy bao nhiêu lần trong ngày?</h2>
+          <h2 class="chart-pane__title">Một hành trình, và hàng triệu hành trình</h2>
+          <p class="chart-pane__dek">Một hành trình chỉ phản ánh trải nghiệm của một người. Nhưng khi đặt hơn 1,5 triệu hành trình cạnh nhau, những quy luật về thời gian di chuyển giữa xe buýt và xe máy bắt đầu hiện rõ.</p>
         </div>
         <div id="ch2-chart" class="chart-canvas"></div>
         <span id="ch2-placeholder-badge" class="data-badge">Dữ liệu mẫu — chờ data thật</span>
       </div>
     </div>
     <div class="scroll-section__steps" id="ch2-steps">
-      <article class="step">
+      <article class="step" data-beat="1">
         <div class="step__card">
-          <h2 class="step__title">Trung bình: xe buýt chậm hơn nhiều</h2>
+          <h2 class="step__title">Xe buýt chậm hơn trung bình 2 lần</h2>
           <p class="step__dek">
-            Trên toàn thành phố, thời gian đi xe buýt đến ga trung bình chậm hơn
-            xe máy khoảng <b>XX–YY lần</b>. TTR (tỉ số thời gian di chuyển) hầu
-            như luôn nằm trên 1.0 — ngưỡng mà tại đó hai loại hình cân bằng nhau.
+            Trong phạm vi các hành trình có thể tiếp cận Metro số 1 bằng xe buýt
+            trong vòng 60 phút, thời gian di chuyển bằng xe buýt chậm hơn trung
+            bình <b>2 lần</b> so với xe máy.
           </p>
         </div>
       </article>
-      <article class="step">
+      <article class="step" data-beat="2">
         <div class="step__card">
-          <h2 class="step__title">Cao điểm sáng và chiều: xe buýt đỡ thiệt hơn</h2>
+          <h2 class="step__title">Cao điểm: khoảng cách thu hẹp</h2>
           <p class="step__dek">
-            Vào khung giờ cao điểm (07:00–08:45 và 17:00–18:45), TTR thấp hơn
-            giữa ngày: xe máy cũng bị kẹt xe, nên khoảng cách với xe buýt thu hẹp
-            lại. Xu hướng này nhất quán trên mọi ngưỡng thời gian.
+            Khoảng cách này thu hẹp vào giờ cao điểm sáng (<b>6:00–8:00</b>) và
+            chiều (<b>16:00–18:00</b>), khi mạng lưới vận hành với tần suất chuyến
+            cao hơn và cung cấp nhiều lựa chọn kết nối hơn đến Metro số 1.
           </p>
         </div>
       </article>
@@ -179,31 +161,43 @@
     <div class="scroll-section__sticky scroll-section__sticky--chart">
       <div class="chart-pane">
         <div class="chart-pane__head">
-          <span class="chart-pane__eyebrow">Chương 3</span>
           <h2 class="chart-pane__title">Càng gần nhà ga, xe buýt càng kém cạnh tranh</h2>
+          <p class="chart-pane__dek">Không phải mọi nhà ga đều có mức chênh lệch thời gian như nhau. Dữ liệu cho thấy khoảng cách giữa xe buýt và xe máy thay đổi đáng kể theo từng nhà ga và phạm vi thời gian tiếp cận.</p>
         </div>
         <div id="ch3-chart" class="chart-canvas"></div>
         <span id="ch3-placeholder-badge" class="data-badge">Dữ liệu mẫu — chờ data thật</span>
       </div>
     </div>
     <div class="scroll-section__steps" id="ch3-steps">
-      <article class="step">
+      <article class="step" data-beat="1">
         <div class="step__card">
-          <h2 class="step__title">Ba ga trung tâm: TTR cao nhất</h2>
+          <h2 class="step__title">Ga Bến Thành, ngưỡng 60 phút</h2>
           <p class="step__dek">
-            Bến Thành, Nhà hát TP và Ba Son — ba ga trung tâm — có TTR cao nhất
-            cả ngày (&gt; 2 lần). Người dân quanh các ga này đi xe buýt chậm hơn
-            xe máy rõ rệt nhất.
+            Trong phạm vi các hành trình có thể tiếp cận ga Bến Thành trong vòng
+            60 phút bằng xe buýt, xe buýt chậm hơn trung bình <b>2,02 lần</b> thời
+            gian so với xe máy.
           </p>
         </div>
       </article>
-      <article class="step">
+      <article class="step" data-beat="2">
         <div class="step__card">
-          <h2 class="step__title">Xa trung tâm: khoảng cách hẹp lại</h2>
+          <h2 class="step__title">Bốn ngưỡng thời gian tiếp cận</h2>
           <p class="step__dek">
-            Các ga ở ngoại vi (Thủ Đức, Khu CNC, Đại học QG, Suối Tiên) có TTR
-            thấp hơn, nhưng rất ít nơi xe buýt thực sự bắt kịp xe máy. Lợi thế
-            thời gian của xe máy vẫn áp đảo trên phần lớn mạng lưới.
+            Mỗi nhà ga có bốn điểm dữ liệu, tương ứng với bốn ngưỡng thời gian
+            tiếp cận: <b>15, 30, 45 và 60 phút</b>. Điều này cho phép so sánh mức
+            chênh lệch thời gian giữa xe buýt và xe máy khi mở rộng phạm vi tiếp
+            cận quanh từng nhà ga.
+          </p>
+        </div>
+      </article>
+      <article class="step" data-beat="3">
+        <div class="step__card">
+          <h2 class="step__title">Đặt 14 ga cạnh nhau</h2>
+          <p class="step__dek">
+            Khi đặt tất cả các nhà ga cạnh nhau, sự khác biệt bắt đầu hiện rõ.
+            Tại các ga trung tâm như <b>Bến Thành, Nhà hát Thành phố, Ba Son</b>,
+            việc di chuyển bằng xe buýt có xu hướng kém cạnh tranh nhất so với xe
+            máy.
           </p>
         </div>
       </article>
@@ -213,10 +207,9 @@
   <!-- ─────────────── Epilogue ─────────────── -->
   <section class="text-section" id="text-epilogue" data-chapter="3">
     <div class="text-section__inner">
-      <h2 class="text-section__title">Lợi thế thời gian của xe máy</h2>
+      <h2 class="text-section__title">Không có một con số duy nhất</h2>
       <div class="text-section__body">
-        <p>Các khu vực gần nhà ga — đặc biệt là các ga trung tâm như Bến Thành — việc di chuyển bằng xe buýt có xu hướng kém cạnh tranh nhất: thời gian di chuyển lâu hơn nhiều lần so với xe máy. Ở các ga càng xa trung tâm, khoảng cách chênh lệch nhỏ hơn, nhưng rất ít nơi xe buýt thực sự cạnh tranh được.</p>
-        <p>Điều này cho thấy lợi thế về thời gian di chuyển của xe máy vẫn áp đảo trên phần lớn mạng lưới giao thông công cộng — một thách thức lớn cho việc hút người dân sang metro nếu không giải quyết trọn gói chặng đầu mile cuối.</p>
+        <p>Không có một con số duy nhất để mô tả khoảng cách giữa xe buýt và xe máy. Mỗi hành trình mang một câu chuyện riêng. Nhưng khi đặt hàng triệu hành trình cạnh nhau trong bức tranh khả năng tiếp cận đến Metro số 1, dữ liệu cho thấy lợi thế về thời gian di chuyển của xe máy vẫn áp đảo trên phần lớn mạng lưới giao thông công cộng.</p>
       </div>
     </div>
   </section>

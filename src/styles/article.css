@@ -150,15 +150,6 @@ body {
     margin-bottom: 1.25em;
 }
 
-.text-section__body p:first-of-type::first-letter {
-    font-family: var(--font-serif);
-    font-size: 3.5em;
-    line-height: 0.85;
-    float: left;
-    padding: 0.05em 0.1em 0 0;
-    color: var(--accent);
-}
-
 /* ─────────────── Scroll section geometry ─────────────── */
 .scroll-section {
     position: relative;
@@ -245,43 +236,37 @@ body {
 
 .scroll-hint__chevrons { color: var(--text-dim); }
 
-/* ─────────────── Ch1 — Planner + TTR Map ─────────────── */
+/* ─────────────── Ch1 — Hero + sticky Planner + Map ─────────────── */
 .ch1 { padding: 0; }
 
-/* Landing zone — full viewport, centered planner above the map */
-.ch1-landing {
-    min-height: 100vh;
+/* Hero — title + dek on the first frame. Planner follows for immediate interaction.
+   (The .hero__eyebrow/__title/__dek rules below are global class selectors and
+   still apply to these elements.) */
+/* Hero always fills the FULL viewport (100svh). JS measures the planner card
+   and sets its margin-top/bottom directly so the card sits inside the hero's
+   bottom portion while the stage stays below the fold. Gradient fades to
+   body-bg at the bottom — no color seam with the planner. */
+.ch1__hero {
+    min-height: 100svh;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: calc(var(--topbar-h) + 40px) 24px 60px;
+    padding: calc(var(--topbar-h) + 40px) 24px 80px;
     text-align: center;
-}
-.ch1-landing__head { max-width: 620px; margin-bottom: 32px; }
-.ch1-landing__title {
-    font-family: var(--font-serif);
-    font-size: clamp(1.75rem, 3.5vw, 2.5rem);
-    font-weight: 700;
-    line-height: 1.2;
-    margin-bottom: 14px;
-}
-.ch1-landing__dek {
-    font-size: 1rem;
-    line-height: 1.6;
-    color: var(--text-dim);
+    background: linear-gradient(180deg, #15151f 0%, var(--bg) 85%);
 }
 
-/* Collapse the landing once the user submits (planner has relocated) */
-.ch1.is-active .ch1-landing {
-    min-height: 0;
-    padding: 56px 24px 20px;
-}
-.ch1.is-active .ch1-landing__head { margin-bottom: 0; }
-
-/* Planner — hero search (origin) + context row (station/time/submit) */
+/* Planner — sticky search editor. margin-top/bottom set by JS (measures card
+   height) so the planner overlaps the hero's bottom and the stage never peeks.
+   Pins under the topbar once scrolled past; follows through the map.
+   NOTE: center via margin:auto — NOT left:50%+transform (transform breaks sticky). */
 .ch1-planner {
-    width: min(560px, 100%);
+    position: sticky;
+    top: calc(var(--topbar-h) + 4px);
+    z-index: 90;
+    width: min(560px, calc(100vw - 32px));
+    margin: 0 auto;
     background: var(--card-bg);
     border: 1px solid var(--card-border);
     border-radius: 18px;
@@ -294,6 +279,36 @@ body {
     align-items: center;
     gap: 10px 12px;
     text-align: left;
+    transition: border-radius 0.25s, padding 0.25s, width 0.25s;
+}
+
+/* Pinned state — compact horizontal pill (desktop). Adds segment dividers,
+   tightens the search field, hides the submit (Enter / pill segments drive it). */
+.ch1-planner.is-pinned {
+    width: min(680px, calc(100vw - 32px));
+    flex-wrap: nowrap;
+    padding: 4px 6px;
+    border-radius: 999px;
+    gap: 0;
+}
+.ch1-planner.is-pinned .ch1-planner__origin { flex: 1.6 1 0; min-width: 0; }
+.ch1-planner.is-pinned .ch1-planner__station { flex: 1 1 0; min-width: 0; }
+.ch1-planner.is-pinned .ch1-planner__time { flex: 0 0 auto; }
+.ch1-planner.is-pinned .ch1-planner__submit { display: none; }
+.ch1-planner.is-pinned .ch1-planner__origin,
+.ch1-planner.is-pinned .ch1-planner__station,
+.ch1-planner.is-pinned .ch1-planner__time { padding: 4px 10px; }
+.ch1-planner.is-pinned .ch1-planner__station,
+.ch1-planner.is-pinned .ch1-planner__time { border-left: 1px solid var(--card-border); }
+.ch1-planner.is-pinned .ch1-search__field { padding: 2px 4px 2px 10px; border-radius: 8px; }
+.ch1-planner.is-pinned .ch1-search__field input { padding: 5px 0; }
+.ch1-planner.is-pinned .ch1-search__locate { width: 28px; height: 28px; }
+.ch1-planner.is-pinned .ch1-search__clear { width: 20px; height: 20px; }
+.ch1-planner.is-pinned .ch1-planner__station .station-trigger {
+    background: none; border: none; padding: 4px 0; width: 100%;
+}
+.ch1-planner.is-pinned .ch1-time-input {
+    width: 92px; font-size: 13px; padding: 5px 8px; background: none; border: none;
 }
 
 /* Hero origin — full width, wraps onto its own line */
@@ -303,7 +318,9 @@ body {
 }
 
 /* Context-row modifiers — share the second line */
-.ch1-planner__station { flex: 1 1 auto; min-width: 0; }
+.ch1-planner__station { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 6px; }
+.ch1-planner__station-label { font-size: 11px; color: var(--text-dim); white-space: nowrap; flex-shrink: 0; }
+.ch1-planner.is-pinned .ch1-planner__station-label { display: none; }
 .ch1-planner__time {
     flex: 0 0 auto;
     display: flex;
@@ -356,11 +373,15 @@ body {
 .ch1-planner__trigger-chevron { color: var(--text-dim); flex-shrink: 0; transition: transform 0.2s; }
 .ch1-planner.is-expanded .ch1-planner__trigger-chevron { transform: rotate(180deg); }
 
-/* ─── Stage: map + overlays. Planner relocates here on submit. ─── */
+/* ─── Stage: map + overlays. Planner relocates here on submit. ───
+   Full-viewport height (topbar → bottom) so the map fills the screen once
+   the user enters map mode — same "full view" principle as mobile. The
+   result panel + legend float over the map as overlays; revealMap()
+   scrolls stage.top to 60px, so stage bottom lands exactly at 100svh. */
 .ch1__stage {
     position: relative;
     width: 100%;
-    height: 72vh;
+    height: calc(100svh - 60px);
     min-height: 460px;
 }
 
@@ -369,7 +390,7 @@ body {
 /* TTR legend (bottom-left of stage) */
 .ch1-legend {
     position: absolute;
-    bottom: 14px;
+    bottom: 20px;
     left: 14px;
     z-index: 3;
     background: var(--card-bg);
@@ -392,7 +413,7 @@ body {
     height: 8px;
     border-radius: 4px;
     background: linear-gradient(90deg,
-        #22c55e 0%, #84cc16 25%, #eab308 50%, #f97316 75%, #ef4444 100%);
+        #5E4FA2 0%, #437FB4 10%, #56ADAE 20%, #89CFA5 30%, #BEE5A0 40%, #E7F5A3 50%, #FEE395 60%, #F88E53 70%, #E85E49 80%, #CA324A 90%, #9E0142 100%);
     margin-bottom: 6px;
 }
 .ch1-legend__labels {
@@ -420,11 +441,12 @@ body {
     letter-spacing: 0.02em;
 }
 
-/* Result panel (top-right of stage) */
+/* Result panel (bottom-right of stage) — balances legend at bottom-left */
 .ch1-result {
     position: absolute;
-    top: 64px;
+    bottom: 20px;
     right: 12px;
+    top: auto;
     z-index: 3;
     background: var(--card-bg);
     border: 1px solid var(--card-border);
@@ -436,6 +458,7 @@ body {
     max-width: calc(100vw - 28px);
 }
 .ch1-result__empty { font-size: 13px; color: var(--text-dim); line-height: 1.5; }
+.ch1-result__msg { font-size: 13px; color: var(--text); line-height: 1.5; text-align: center; padding: 14px 6px; }
 .ch1-result__route {
     font-size: 13px;
     color: var(--text-dim);
@@ -782,51 +805,6 @@ body {
     cursor: pointer;
 }
 
-/* ─── Compact pill — planner after relocation into .ch1__stage ─── */
-.ch1__stage .ch1-planner {
-    position: absolute;
-    top: 14px;
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 6;
-    width: min(680px, calc(100vw - 32px));
-    flex-wrap: nowrap;
-    align-items: center;
-    padding: 4px 6px;
-    gap: 0;
-    border-radius: 999px;
-}
-.ch1__stage .ch1-planner__origin { flex: 1.6 1 0; min-width: 0; }
-.ch1__stage .ch1-planner__station { flex: 1 1 0; min-width: 0; }
-.ch1__stage .ch1-planner__time { flex: 0 0 auto; }
-.ch1__stage .ch1-planner__submit { display: none; }
-
-/* Segment padding + thin dividers between pill segments */
-.ch1__stage .ch1-planner__origin,
-.ch1__stage .ch1-planner__station,
-.ch1__stage .ch1-planner__time { padding: 4px 10px; }
-.ch1__stage .ch1-planner__station,
-.ch1__stage .ch1-planner__time { border-left: 1px solid var(--card-border); }
-
-/* Tighten the search field + reset chips to borderless inside the pill */
-.ch1__stage .ch1-search__field { padding: 2px 4px 2px 10px; border-radius: 8px; }
-.ch1__stage .ch1-search__field input { padding: 5px 0; }
-.ch1__stage .ch1-search__locate { width: 28px; height: 28px; }
-.ch1__stage .ch1-search__clear { width: 20px; height: 20px; }
-.ch1__stage .ch1-planner__station .station-trigger {
-    background: none;
-    border: none;
-    padding: 4px 0;
-    width: 100%;
-}
-.ch1__stage .ch1-time-input {
-    width: 92px;
-    font-size: 13px;
-    padding: 5px 8px;
-    background: none;
-    border: none;
-}
-
 /* ─────────────── Ch2 / Ch3 — Chart scroll sections ─────────────── */
 .scroll-section__sticky--chart {
     display: flex;
@@ -848,8 +826,7 @@ body {
 
 .chart-pane__eyebrow {
     font-size: 11px;
-    text-transform: uppercase;
-    letter-spacing: 0.16em;
+    letter-spacing: 0.06em;
     color: var(--accent);
 }
 
@@ -859,6 +836,14 @@ body {
     font-weight: 700;
     margin-top: 6px;
     line-height: 1.25;
+}
+
+.chart-pane__dek {
+    margin: 32px auto 0;
+    font-size: 1.0625rem;
+    line-height: 1.75;
+    color: var(--text);
+    max-width: 60ch;
 }
 
 .chart-pane .data-badge {
@@ -876,7 +861,8 @@ body {
 @media (max-width: 767px) {
     .topbar { padding: 0 16px; }
     .topbar__brand-eyebrow { font-size: 10px; }
-    .hero { padding: calc(var(--topbar-h) + 24px) 16px 60px; }
+    .ch1__hero { padding: calc(var(--topbar-h) + 24px) 16px 80px; }
+    .ch1-planner { top: calc(var(--topbar-h) + 6px); }
     .text-section { padding: 80px 16px; }
     .step { padding-bottom: 20vh; }
     .step__card { padding: 20px 22px; }
@@ -901,60 +887,61 @@ body {
     }
     .ch1-time-input { font-size: 13px; }
 
-    /* Planner: collapsed = floating trigger pill in top-right corner of the map;
-       .is-expanded = full editor card overlaying the top of the map. */
-    .ch1__stage .ch1-planner {
-        position: absolute;
-        top: 12px;
-        left: auto;
-        right: 12px;
-        width: auto;
-        max-width: 64vw;
-        transform: none; /* reset desktop translateX(-50%) */
-        border-radius: 14px;
-        padding: 0;
-        flex-wrap: nowrap;
+    /* Sticky planner mobile: when pinned (scrolled past hero) collapse to a
+       circular search icon in the TOP-RIGHT corner of the map. Tap (.is-expanded)
+       opens the full card as an overlay. width:fit-content + margin-left:auto
+       pushes the sticky element right WITHOUT changing position type (no flow
+       collapse). */
+    .ch1-planner.is-pinned {
+        width: fit-content;
+        max-width: none;
+        margin-left: auto;
+        margin-right: 12px;
         flex-direction: column;
-        z-index: 7;
+        padding: 0;
     }
-    .ch1__stage .ch1-planner__trigger { display: flex; }
-    /* Collapsed: compact pill in the top-right corner; only the trigger shows */
-    .ch1__stage .ch1-planner:not(.is-expanded) {
-        border-radius: 999px;
+    .ch1-planner.is-pinned .ch1-planner__trigger { display: flex; }
+    /* Collapsed: circular icon button — search icon only */
+    .ch1-planner.is-pinned:not(.is-expanded) {
+        border-radius: 50%;
         background: var(--card-bg);
         box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
     }
-    .ch1__stage .ch1-planner:not(.is-expanded) .ch1-planner__trigger {
-        padding: 9px 14px;
-        gap: 8px;
+    .ch1-planner.is-pinned:not(.is-expanded) .ch1-planner__trigger {
+        width: 42px; height: 42px; padding: 0; gap: 0;
+        justify-content: center; align-items: center;
     }
-    .ch1__stage .ch1-planner:not(.is-expanded) > :not(.ch1-planner__trigger) { display: none; }
-    /* Expanded: full-width editor card across the top of the map */
-    .ch1__stage .ch1-planner.is-expanded {
-        left: 12px;
-        right: 12px;
-        width: auto;
-        max-width: none;
-        background: var(--card-bg);
+    .ch1-planner.is-pinned:not(.is-expanded) .ch1-planner__trigger-label,
+    .ch1-planner.is-pinned:not(.is-expanded) .ch1-planner__trigger-chevron { display: none; }
+    .ch1-planner.is-pinned:not(.is-expanded) > :not(.ch1-planner__trigger) { display: none; }
+    /* Expanded: full editor card overlay */
+    .ch1-planner.is-pinned.is-expanded {
+        margin-left: 12px;
+        margin-right: 12px;
+        width: auto; max-width: none;
+        border-radius: 14px;
         box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55);
         max-height: calc(100svh - 84px);
         overflow-y: auto;
     }
-    .ch1__stage .ch1-planner.is-expanded .ch1-planner__trigger { border-bottom: 1px solid var(--card-border); }
-    .ch1__stage .ch1-planner.is-expanded .ch1-planner__origin,
-    .ch1__stage .ch1-planner.is-expanded .ch1-planner__station,
-    .ch1__stage .ch1-planner.is-expanded .ch1-planner__time {
-        flex: none;
-        width: 100%;
-        padding: 10px 14px;
-        border-left: none;
+    .ch1-planner.is-pinned.is-expanded .ch1-planner__trigger {
+        border-bottom: 1px solid var(--card-border);
+        justify-content: center;
+        padding: 8px 14px;
     }
-    .ch1__stage .ch1-planner.is-expanded .ch1-planner__station,
-    .ch1__stage .ch1-planner.is-expanded .ch1-planner__time {
-        border-top: 1px solid var(--card-border);
+    /* Expanded: trigger becomes a collapse handle — hide the search icon + label
+       so it doesn't duplicate the origin input field below. */
+    .ch1-planner.is-pinned.is-expanded .ch1-planner__trigger > svg:first-child,
+    .ch1-planner.is-pinned.is-expanded .ch1-planner__trigger-label { display: none; }
+    .ch1-planner.is-pinned.is-expanded .ch1-planner__origin,
+    .ch1-planner.is-pinned.is-expanded .ch1-planner__station,
+    .ch1-planner.is-pinned.is-expanded .ch1-planner__time {
+        flex: none; width: 100%; padding: 10px 14px; border-left: none;
     }
-    .ch1__stage .ch1-planner.is-expanded .ch1-search__field input { padding: 10px 0; }
-    .ch1__stage .ch1-planner.is-expanded .ch1-planner__submit { margin: 10px 14px 14px; }
+    .ch1-planner.is-pinned.is-expanded .ch1-planner__station,
+    .ch1-planner.is-pinned.is-expanded .ch1-planner__time { border-top: 1px solid var(--card-border); }
+    .ch1-planner.is-pinned.is-expanded .ch1-search__field input { padding: 10px 0; }
+    .ch1-planner.is-pinned.is-expanded .ch1-planner__submit { display: inline-flex; margin: 10px 14px 14px; }
 
     .chart-pane { padding: calc(var(--topbar-h) + 16px) 16px 0; }
     .chart-canvas { height: 52vh; min-height: 320px; }
