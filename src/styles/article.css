@@ -413,17 +413,20 @@ body {
     height: 8px;
     border-radius: 4px;
     background: linear-gradient(90deg,
-        #5E4FA2 0%, #437FB4 10%, #56ADAE 20%, #89CFA5 30%, #BEE5A0 40%, #E7F5A3 50%, #FEE395 60%, #F88E53 70%, #E85E49 80%, #CA324A 90%, #9E0142 100%);
+        #67e8f9 0%, #67e8f9 25%,
+        #16a34a 25%, #16a34a 50%,
+        #eab308 50%, #eab308 75%,
+        #f97316 75%, #f97316 100%);
     margin-bottom: 6px;
 }
 .ch1-legend__labels {
-    display: flex;
-    justify-content: space-between;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
     font-size: 10px;
     color: var(--text-dim);
     line-height: 1.25;
+    text-align: center;
 }
-.ch1-legend__labels i { font-style: normal; color: var(--text-dim); opacity: 0.8; }
 
 /* Placeholder badge */
 .data-badge {
@@ -890,24 +893,12 @@ body {
     display: block;
 }
 
-/* Bến Thành focal highlight (beat 1) */
-.ch3-map-slot.is-focal {
-    transform: scale(1.08);
-    filter: drop-shadow(0 0 10px rgba(249, 115, 22, 0.55));
-    z-index: 2;
-}
-
-.ch3-map-slot.is-dim {
-    opacity: 0.22;
-}
-
-/* Spotlight overlay: Bến Thành enlarged + centered when focal (beat 1) */
+/* Spotlight overlay: enlarged panel(s) + stat caption, centered over dimmed grid.
+   Beat 1 = 1 panel (Bến Thành solo), beat 2 = 3 panels (BT + NHTP + Ba Son). */
 .ch3-spotlight {
     position: absolute;
     top: 50%;
     left: 50%;
-    width: min(58vh, 56vw);
-    aspect-ratio: 1 / 1;
     transform: translate(-50%, -50%) scale(0.82);
     opacity: 0;
     transition:
@@ -923,13 +914,76 @@ body {
     transform: translate(-50%, -50%) scale(1);
 }
 
-.ch3-spotlight svg {
+.ch3-spotlight__panels {
+    display: flex;
+    gap: 16px;
+    align-items: stretch;
+    justify-content: center;
+}
+
+/* Single panel keeps old focal size; trio shrinks each panel to fit 3-abreast. */
+.ch3-spotlight__panels[data-count="1"] .ch3-spotlight__panel {
+    width: min(66vh, 64vw);
+}
+.ch3-spotlight__panels[data-count="3"] .ch3-spotlight__panel {
+    width: min(42vh, 34vw);
+}
+
+.ch3-spotlight__panel {
+    aspect-ratio: 1 / 1;
+    display: flex;
+    flex-direction: column;
+}
+
+.ch3-spotlight__svg {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 0; /* allow flex child to shrink */
+}
+
+.ch3-spotlight__svg svg {
     width: 100%;
     height: 100%;
     display: block;
 }
 
-/* When spotlight is on, dim all grid slots (including Bến Thành's own) */
+/* Caption — text block dưới SVG (figCaption-style, KHÔNG badge nổi) */
+.ch3-spotlight__caption {
+    text-align: center;
+    padding-top: 4px;
+    font-family: 'Inter', -apple-system, sans-serif;
+}
+
+.ch3-spotlight__name {
+    font-size: 12px;
+    font-weight: 600;
+    color: #e2e8f0;
+    line-height: 1.2;
+}
+
+.ch3-spotlight__stat-value {
+    font-size: 18px;
+    font-weight: 700;
+    color: #f97316; /* orange — match TTR ≥ 2× bucket */
+    line-height: 1.2;
+    margin-top: 2px;
+}
+
+.ch3-spotlight__stat-label {
+    font-size: 9px;
+    color: #94a3b8;
+    line-height: 1.3;
+    margin-top: 2px;
+}
+
+/* Trio: caption nhỏ hơn để fit 3 panel hẹp hơn */
+.ch3-spotlight__panels[data-count="3"] .ch3-spotlight__name { font-size: 11px; }
+.ch3-spotlight__panels[data-count="3"] .ch3-spotlight__stat-value { font-size: 14px; }
+.ch3-spotlight__panels[data-count="3"] .ch3-spotlight__stat-label { font-size: 8px; }
+
+/* When spotlight is on, dim all grid slots uniformly */
 .ch3-maps-grid.has-spotlight .ch3-map-slot {
     opacity: 0.12;
     transform: scale(0.96);
@@ -971,6 +1025,13 @@ body {
         grid-template-columns: repeat(2, 1fr);
         grid-template-rows: repeat(7, 1fr);
     }
+    /* Trio spotlight: thu nhỏ thêm để 3 panel fit viewport hẹp */
+    .ch3-spotlight__panels[data-count="3"] .ch3-spotlight__panel {
+        width: min(26vw, 100px);
+    }
+    .ch3-spotlight__panels[data-count="3"] .ch3-spotlight__name { font-size: 9px; }
+    .ch3-spotlight__panels[data-count="3"] .ch3-spotlight__stat-value { font-size: 12px; }
+    .ch3-spotlight__panels[data-count="3"] .ch3-spotlight__stat-label { font-size: 7px; }
 }
 
 /* ─────────────── Responsive ─────────────── */

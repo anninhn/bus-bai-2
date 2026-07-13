@@ -9,3 +9,4 @@ node_modules/
 # Local env / secrets
 .env
 .env.local
+public/data/ch3_svgs/zoom/

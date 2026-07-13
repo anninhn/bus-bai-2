@@ -3,16 +3,17 @@
  *
  * Hai phase visual trong cùng một section:
  *
- *   Phase maps (beats 0–2): 14 circular SVG isochrone maps trong grid 5×3.
- *     - beat 0: intro — maps neutral
- *     - beat 1: Bến Thành .is-focal, các ga khác .is-dim
- *     - beat 2: bridge — maps neutral (chuẩn bị crossfade sang dotplot)
+ *   Phase maps (beats 0–3): 14 circular SVG isochrone maps trong grid 5×3.
+ *     - beat 0: intro — maps neutral, reader tự quan sát pattern
+ *     - beat 1: spotlight 1 panel Bến Thành + stat 49,47%
+ *     - beat 2: spotlight 3 panel (BT + NHTP + Ba Son) + 3 stats
+ *     - beat 3: bridge — maps neutral (chuẩn bị morph sang dotplot)
  *
- *   Phase dotplot (beats 3–5): ECharts scatter (y = 14 ga, x = mean TTR
+ *   Phase dotplot (beats 4–6): ECharts scatter (y = 14 ga, x = mean TTR
  *     theo ngưỡng ≤15/30/45/60 phút). Reference line TTR = 1.0 dashed.
- *     - beat 3 → chart 'beat1': chỉ Bến Thành @60 phút sáng (2,02×)
- *     - beat 4 → chart 'beat2': 4 chấm của Bến Thành sáng (4 ngưỡng)
- *     - beat 5 → chart 'beat3': toàn bộ 14 ga sáng (full reveal)
+ *     - beat 4 → chart 'beat1': chỉ Bến Thành @60 phút sáng (2,02×)
+ *     - beat 5 → chart 'beat2': 4 chấm của Bến Thành sáng (4 ngưỡng)
+ *     - beat 6 → chart 'beat3': toàn bộ 14 ga sáng (full reveal)
  *
  * Pattern B (CLAUDE.md): IntersectionObserver trên .step__card. Track set
  * của các card đang intersect, apply beat cao nhất. Không intersect →
@@ -30,15 +31,42 @@ const C = {
     accentGreen: '#16a34a',
 };
 
-// Threshold colors (cooler = shorter trip threshold).
-const THRESHOLD_COLORS = ['#67e8f9', '#16a34a', '#eab308', '#f97316'];
-const FAINT = 'rgba(148, 163, 184, 0.16)'; // muted slate, low opacity
+// TTR-band colors — same 4 hues as the circular maps (config buckets) so the
+// grid and the dot plot read as one legend. Blue = transit faster than xe máy,
+// orange = transit ≥ 3× slower.
+const TTR_BANDS = [
+    { lt: 1, label: '< 1×', color: '#67e8f9' },
+    { gte: 1, lt: 2, label: '1–2×', color: '#16a34a' },
+    { gte: 2, lt: 3, label: '2–3×', color: '#eab308' },
+    { gte: 3, label: '≥ 3×', color: '#f97316' },
+];
+// Map a TTR value to its band color. Boundaries mirror aggregate_isochrone's
+// bucketFor (m < max) so morph flights land on dots of the same color.
+function ttrBandColor(v) {
+    if (v == null) return '#f97316';
+    if (v < 1) return '#67e8f9';
+    if (v < 2) return '#16a34a';
+    if (v < 3) return '#eab308';
+    return '#f97316';
+}
 const FOCUS_STATION = 'Bến Thành';
 const FOCUS_STATION_ID = 7003;
 const FOCUS_THRESHOLD = 3; // 60-min index (thresholds = [15,30,45,60])
 
+// Trio spotlight: 3 ga trung tâm có % diện tích TTR ≥ 2× cao nhất (pct_orange_2x
+// from manifest.json). Stats hiển thị bên dưới mỗi panel spotlight.
+const TRIO_STATIONS = [
+    { id: 7003, name: 'Bến Thành', stat: 49.47 },
+    { id: 7004, name: 'Nhà hát TP', stat: 47.26 },
+    { id: 7005, name: 'Ba Son', stat: 45.94 },
+];
+
 // Beat threshold: beats ≤ MAPS_PHASE_MAX = grid visible; > = dotplot visible.
-const MAPS_PHASE_MAX = 2;
+const MAPS_PHASE_MAX = 3;
+
+// SVG text cache (stationId → svg string). Populated by loadMaps, reused by
+// renderSpotlight to avoid re-fetching when switching between 1-panel & 3-panel.
+const svgCache = new Map();
 
 // Motion preferences
 const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -49,6 +77,10 @@ const nextFrame = () => new Promise(r => requestAnimationFrame(() => requestAnim
 
 // ── Dot plot series builder ─────────────────────────────────────────────
 // Spotlight approach: focal dots bright+sized, non-focal dots faint+small.
+// Dot FILL color is NOT set here — the chart-level visualMap maps each dot's
+// TTR value (dimension 0) to one of the 4 band colors, keeping the dot plot
+// in lockstep with the circular maps. Per-dot itemStyle only controls opacity
+// (spotlight dimming) + border.
 function buildSeries(stations, thresholds, state) {
     return thresholds.map((th, ti) => ({
         name: `≤ ${th} phút`,
@@ -58,24 +90,24 @@ function buildSeries(stations, thresholds, state) {
                 const val = s.mean_ttr && s.mean_ttr[ti];
                 if (val == null) return null;
 
-                let color, opacity, size;
+                let opacity, size;
                 if (state === 'neutral') {
-                    color = FAINT; opacity = 1; size = 8;
+                    opacity = 0.14; size = 8;
                 } else if (state === 'beat1') {
                     const isFocus = s.name === FOCUS_STATION && ti === FOCUS_THRESHOLD;
-                    color = isFocus ? THRESHOLD_COLORS[ti] : FAINT;
-                    opacity = 1; size = isFocus ? 20 : 8;
+                    opacity = isFocus ? 1 : 0.14;
+                    size = isFocus ? 20 : 8;
                 } else if (state === 'beat2') {
                     const isFocus = s.name === FOCUS_STATION;
-                    color = isFocus ? THRESHOLD_COLORS[ti] : FAINT;
-                    opacity = 1; size = isFocus ? 15 : 8;
+                    opacity = isFocus ? 1 : 0.14;
+                    size = isFocus ? 15 : 8;
                 } else { // beat3 — full reveal
-                    color = THRESHOLD_COLORS[ti]; opacity = 1; size = 11;
+                    opacity = 1; size = 11;
                 }
 
                 return {
                     value: [val, s.name],
-                    itemStyle: { color, opacity, borderColor: 'rgba(0,0,0,0.4)', borderWidth: 1 },
+                    itemStyle: { opacity, borderColor: 'rgba(0,0,0,0.4)', borderWidth: 1 },
                     symbolSize: size,
                 };
             })
@@ -103,16 +135,18 @@ async function loadMaps(mapEl) {
         .filter(Boolean);
 
     // Parallel fetch SVGs — sequential slot insertion để giữ thứ tự.
-    const svgTexts = new Map();
     await Promise.all(ordered.map(async (s) => {
         try {
             const r = await fetch(`./data/ch3_svgs/station_${s.id}.svg`);
-            if (r.ok) svgTexts.set(s.id, await r.text());
+            if (r.ok) {
+                const text = await r.text();
+                svgCache.set(s.id, text);
+            }
         } catch (e) { /* skip */ }
     }));
 
     for (const s of ordered) {
-        const svg = svgTexts.get(s.id);
+        const svg = svgCache.get(s.id);
         if (!svg) continue;
         const slot = document.createElement('div');
         slot.className = 'ch3-map-slot';
@@ -121,15 +155,85 @@ async function loadMaps(mapEl) {
         slot.innerHTML = svg;
         mapEl.appendChild(slot);
     }
+    // Spotlight overlay content is injected on demand by renderSpotlight()
+    // using svgCache — không preload ở đây nữa.
+}
 
-    // Populate spotlight overlay with Bến Thành's SVG (enlarged version
-    // shown centered when beat 1 highlights). Spotlight div lives last in
-    // #ch3-maps so it stacks above the grid in DOM order.
-    const spotlight = document.getElementById('ch3-spotlight');
-    if (spotlight) {
-        const btSvg = svgTexts.get(FOCUS_STATION_ID);
-        if (btSvg) spotlight.innerHTML = btSvg;
+// ── Spotlight renderer ──────────────────────────────────────────────────
+// Flexible: 1 panel (Bến Thành solo) hoặc 3 panel (trio BT + NHTP + BS).
+// Truyền null/[] để tắt spotlight.
+//
+// Performance: SVGs are ~4.2MB each. Injecting via innerHTML re-parses the
+// entire string synchronously, blocking the main thread for hundreds of ms.
+// During that freeze, momentum scrolling advances past the beat and the next
+// observer callback hides the spotlight → "appears then disappears" bug.
+//
+// Fix: clone already-parsed SVG DOM from grid slots (cloneNode is nearly
+// free vs string→DOM parse). Cache by stationKey so we only build once per
+// station set. Don't clear innerHTML on hide — let the opacity transition
+// handle the fade, content stays in DOM for instant re-show.
+function renderSpotlight(spotlightEl, stationIds, mapEl) {
+    if (!spotlightEl) return;
+
+    if (!stationIds || stationIds.length === 0) {
+        // Hide — keep content in DOM, just fade out via CSS transition.
+        spotlightEl.classList.remove('is-visible');
+        spotlightEl.setAttribute('aria-hidden', 'true');
+        return;
     }
+
+    // Rebuild panels only when the station set actually changes.
+    const key = stationIds.join(',');
+    if (spotlightEl.dataset.stationKey !== key) {
+        spotlightEl.dataset.stationKey = key;
+
+        const panelsContainer = document.createElement('div');
+        panelsContainer.className = 'ch3-spotlight__panels';
+        panelsContainer.dataset.count = String(stationIds.length);
+
+        for (const id of stationIds) {
+            const trio = TRIO_STATIONS.find(s => s.id === id);
+            const meta = trio || METRO_STATIONS.find(s => s.id === id);
+
+            const panel = document.createElement('div');
+            panel.className = 'ch3-spotlight__panel';
+            panel.dataset.stationId = String(id);
+
+            const svgWrap = document.createElement('div');
+            svgWrap.className = 'ch3-spotlight__svg';
+            const gridSlot = mapEl.querySelector(
+                `.ch3-map-slot[data-station-id="${id}"]`
+            );
+            const svg = gridSlot?.querySelector('svg');
+            if (svg) svgWrap.appendChild(svg.cloneNode(true));
+            panel.appendChild(svgWrap);
+
+            const caption = document.createElement('div');
+            caption.className = 'ch3-spotlight__caption';
+            const nameEl = document.createElement('div');
+            nameEl.className = 'ch3-spotlight__name';
+            nameEl.textContent = meta?.name || '';
+            caption.appendChild(nameEl);
+            if (trio?.stat != null) {
+                const v = document.createElement('div');
+                v.className = 'ch3-spotlight__stat-value';
+                v.textContent = trio.stat.toFixed(2).replace('.', ',') + '%';
+                caption.appendChild(v);
+                const lbl = document.createElement('div');
+                lbl.className = 'ch3-spotlight__stat-label';
+                lbl.textContent = 'diện tích — xe buýt chậm gấp đôi+ xe máy';
+                caption.appendChild(lbl);
+            }
+            panel.appendChild(caption);
+            panelsContainer.appendChild(panel);
+        }
+
+        spotlightEl.innerHTML = '';
+        spotlightEl.appendChild(panelsContainer);
+    }
+
+    spotlightEl.classList.add('is-visible');
+    spotlightEl.setAttribute('aria-hidden', 'false');
 }
 
 // ── Beat state applier ──────────────────────────────────────────────────
@@ -139,7 +243,7 @@ async function loadMaps(mapEl) {
 // stations/thresholds/stationNames inside initCh3.
 function makeBeatApplier(mapEl, dotplotEl, chart, spotlightEl, getInited, markInited, buildOption) {
     return function applyBeat(beat) {
-        // beat: 0..5, hoặc null (không có card nào intersect)
+        // beat: 0..6, hoặc null (không có card nào intersect)
         const inMapsPhase = beat === null || beat <= MAPS_PHASE_MAX;
 
         if (inMapsPhase) {
@@ -147,31 +251,19 @@ function makeBeatApplier(mapEl, dotplotEl, chart, spotlightEl, getInited, markIn
             dotplotEl.style.display = 'none';
             mapEl.style.display = '';
 
-            // beat 1: spotlight overlay on — Bến Thành enlarged to center.
-            const spotlight = beat === 1;
-            mapEl.classList.toggle('has-spotlight', spotlight);
-            if (spotlightEl) {
-                spotlightEl.classList.toggle('is-visible', spotlight);
-                spotlightEl.setAttribute('aria-hidden', spotlight ? 'false' : 'true');
-            }
+            // Spotlight overlay: beat 1 = 1 panel (Bến Thành), beat 2 = 3
+            // panel (trio). Beat 0 và 3 = neutral (no spotlight).
+            let spotlightIds = null;
+            if (beat === 1) spotlightIds = [FOCUS_STATION_ID];
+            else if (beat === 2) spotlightIds = TRIO_STATIONS.map(s => s.id);
 
-            // (Legacy per-slot focal/dim classes — kept dim hardware for
-            // non-spotlight scenarios. When spotlight is on, .has-spotlight
-            // on parent overrides opacity for all slots uniformly.)
-            const slots = mapEl.querySelectorAll('.ch3-map-slot');
-            slots.forEach(slot => {
-                const isFocal = Number(slot.dataset.stationId) === FOCUS_STATION_ID;
-                slot.classList.toggle('is-focal', spotlight && isFocal);
-                slot.classList.toggle('is-dim', spotlight && !isFocal);
-            });
+            mapEl.classList.toggle('has-spotlight', spotlightIds !== null);
+            renderSpotlight(spotlightEl, spotlightIds, mapEl);
         } else {
-            // Dot plot phase: beats 3/4/5 → chart state beat1/beat2/beat3
+            // Dot plot phase: beats 4/5/6 → chart state beat1/beat2/beat3
             mapEl.style.display = 'none';
             mapEl.classList.remove('has-spotlight');
-            if (spotlightEl) {
-                spotlightEl.classList.remove('is-visible');
-                spotlightEl.setAttribute('aria-hidden', 'true');
-            }
+            renderSpotlight(spotlightEl, null, mapEl);
             dotplotEl.style.display = '';
 
             // Always resize — defensive against any dimension drift between
@@ -180,9 +272,9 @@ function makeBeatApplier(mapEl, dotplotEl, chart, spotlightEl, getInited, markIn
             chart.resize();
             if (!getInited()) markInited();
 
-            const chartState = beat === 3
+            const chartState = beat === 4
                 ? 'beat1'
-                : beat === 4 ? 'beat2' : 'beat3';
+                : beat === 5 ? 'beat2' : 'beat3';
             // notMerge=true forces full option replace — default merge can
             // fail to update per-dot itemStyle when transitioning states.
             chart.setOption(buildOption(chartState), true);
@@ -227,11 +319,15 @@ export async function initCh3() {
         backgroundColor: 'transparent',
         textStyle: { fontFamily: "'Inter', -apple-system, sans-serif" },
         grid: { top: 40, bottom: 64, left: 120, right: 28, containLabel: false },
-        legend: {
+        visualMap: {
+            // Maps each dot's TTR value (dimension 0) to one of 4 band colors,
+            // matching the circular maps. Doubles as the chart legend.
+            type: 'piecewise',
+            dimension: 0,
+            pieces: TTR_BANDS,
+            orient: 'horizontal',
             bottom: 8,
             right: 12,
-            orient: 'horizontal',
-            icon: 'circle',
             itemWidth: 9,
             itemHeight: 9,
             textStyle: { color: C.textMuted, fontSize: 11 },
@@ -344,15 +440,20 @@ export async function initCh3() {
         }
         if (dotPositions.size === 0) throw new Error('no dot positions computed');
 
-        // 4. Spawn flight circles at slot centers.
-        const flightColor = THRESHOLD_COLORS[FOCUS_THRESHOLD];
+        // 4. Spawn flight circles at slot centers. Each flight is colored by
+        // its station's TTR at the focal (60-min) threshold, so it matches the
+        // landing dot's visualMap-assigned color.
+        const flightColors = new Map();
+        stations.forEach(s => {
+            flightColors.set(s.id, ttrBandColor(s.mean_ttr?.[FOCUS_THRESHOLD]));
+        });
         const flights = [];
         slotCenters.forEach((center, stationId) => {
             const target = dotPositions.get(stationId);
             if (!target) return;
             const el = document.createElement('div');
             el.className = 'ch3-flight-circle';
-            el.style.backgroundColor = flightColor;
+            el.style.backgroundColor = flightColors.get(stationId) || '#f97316';
             el.style.transform = `translate(${center.x - FLIGHT_RADIUS}px, ${center.y - FLIGHT_RADIUS}px)`;
             containerEl.appendChild(el);
             flights.push({ el, from: center, to: target });
@@ -400,12 +501,19 @@ export async function initCh3() {
         dotplotEl.style.opacity = '';
     }
 
-    // ── Pattern B: IntersectionObserver trên .step ──────────────────
-    // Track set các card đang intersect, apply beat cao nhất. Khi không
-    // còn card nào intersect → maps neutral (intro state).
+    // ── Pattern B: IntersectionObserver trên .step__card ─────────────
+    // Observe the CARD itself (not the 180vh .step container) so beat
+    // changes fire when the reader actually sees the card — not ~125vh
+    // earlier when the step first peeks into the viewport. Cards are
+    // ~180vh apart while the viewport is only 100vh, leaving a gap where
+    // no card is visible: a card scrolled past the top stays 'past' so
+    // its beat persists through the gap until the next card arrives.
     const applyBeat = makeBeatApplier(mapEl, dotplotEl, chart, spotlightEl, getInited, markInited, buildOption);
-    const steps = document.querySelectorAll('#ch3-steps .step');
-    const intersecting = new Set();
+    const cards = document.querySelectorAll('#ch3-steps .step__card');
+    const cardStates = new Map(); // beat -> 'active' | 'past' | 'below'
+    cards.forEach(card => {
+        cardStates.set(Number(card.parentElement.dataset.beat), 'below');
+    });
 
     let morphPlayed = false;
     let morphInProgress = false;
@@ -428,7 +536,7 @@ export async function initCh3() {
         // no reduced-motion). Otherwise normal crossfade applyBeat.
         if (
             !morphPlayed && !prefersReducedMotion && !isMobile() &&
-            beat !== null && beat >= 3
+            beat !== null && beat >= 4
         ) {
             morphPlayed = true;
             morphInProgress = true;
@@ -456,18 +564,24 @@ export async function initCh3() {
 
     const cardObserver = new IntersectionObserver((entries) => {
         entries.forEach(entry => {
-            const beat = entry.target.dataset.beat;
-            if (entry.isIntersecting) intersecting.add(beat);
-            else intersecting.delete(beat);
+            const beat = Number(entry.target.parentElement.dataset.beat);
+            if (entry.isIntersecting) {
+                cardStates.set(beat, 'active');
+            } else {
+                // top<0 = scrolled past above viewport; top>0 = still below
+                cardStates.set(beat, entry.boundingClientRect.top < 0 ? 'past' : 'below');
+            }
         });
-        if (intersecting.size === 0) {
-            onBeatChange(null);
-        } else {
-            const max = Math.max(...[...intersecting].map(Number));
-            onBeatChange(max);
-        }
+        let active = null, pastMax = null;
+        cardStates.forEach((st, beat) => {
+            if (st === 'active') active = Math.max(active ?? -1, beat);
+            else if (st === 'past') pastMax = Math.max(pastMax ?? -1, beat);
+        });
+        const beat = active ?? pastMax;
+        if (beat === null) onBeatChange(null);
+        else onBeatChange(beat);
     }, { threshold: 0.05 });
-    steps.forEach(step => cardObserver.observe(step));
+    cards.forEach(card => cardObserver.observe(card));
 
     // Init state: maps neutral (phase maps, no focal).
     applyBeat(null);

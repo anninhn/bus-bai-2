@@ -19,28 +19,23 @@ import * as echarts from 'echarts';
 import { cellToBoundary, latLngToCell, cellToLatLng } from 'h3-js';
 import { METRO_STATIONS, METRO_LINE_COORDS, MAP_STYLE_DARK } from '../constants.js';
 
-const MAP_CENTER = [106.755, 10.805];
+const MAP_CENTER = [106.755, 10.77];
 const MAP_ZOOM = 10.8;
 const H3_RESOLUTION = 9;
 
-// TTR color ramp — Spectral palette shared with Bài 1 for visual consistency.
-// TTR 1× (ngang bằng) → purple; TTR 3×+ (áp đảo) → dark red.
+// TTR color — 4 discrete bands, same hues as Ch3 (maps + dot plot) so the
+// whole article reads as one scale. Cyan = transit faster than xe máy;
+// orange = transit ≥ 3× slower. Step boundaries mirror
+// aggregate_isochrone's bucketFor (m < max).
 const TTR_COLOR_EXPR = [
     'case',
     ['>', ['coalesce', ['get', 'ttr'], -1], -1],
     [
-        'interpolate', ['linear'], ['get', 'ttr'],
-        1.0, '#5E4FA2',
-        1.2, '#437FB4',
-        1.4, '#56ADAE',
-        1.6, '#89CFA5',
-        1.8, '#BEE5A0',
-        2.0, '#E7F5A3',
-        2.2, '#FEE395',
-        2.4, '#F88E53',
-        2.6, '#E85E49',
-        2.8, '#CA324A',
-        3.0, '#9E0142',
+        'step', ['get', 'ttr'],
+        '#67e8f9',
+        1, '#16a34a',
+        2, '#eab308',
+        3, '#f97316',
     ],
     'rgba(0,0,0,0)',
 ];
@@ -72,8 +67,9 @@ function createTtrMap(container) {
         pitch: 0,
         bearing: 0,
         attributionControl: false,
-        minZoom: 9,
+        minZoom: 10,
         maxZoom: 15,
+        maxBounds: [[106.4, 10.6], [107.1, 11.0]],
     });
 
     map.on('load', () => {
@@ -205,11 +201,18 @@ function createTtrMap(container) {
         map.getSource('pin')?.setData({ type: 'FeatureCollection', features: [] });
     }
 
-    // Highlight the destination station (bigger circle + thicker stroke).
+    // Highlight the destination station. Non-highlighted stations shrink when
+    // zoomed out so the highlighted one stands out at the max zoom-out view.
+    // Built as base (zoom-interpolated) + boost (case of literals) — arithmetic
+    // join is the most evaluator-safe way to combine a zoom ramp with a flag.
     function setStationHighlight(stationId) {
         if (!loaded) return;
-        map.setPaintProperty('station-circle', 'circle-radius', ['case', ['==', ['get', 'stationId'], stationId], 8, 5]);
-        map.setPaintProperty('station-circle', 'circle-stroke-width', ['case', ['==', ['get', 'stationId'], stationId], 3, 1.5]);
+        const baseRadius = ['interpolate', ['linear'], ['zoom'], 10, 2, 13, 4];
+        const radiusBoost = ['case', ['==', ['get', 'stationId'], stationId], 6, 0];
+        const baseStroke = ['interpolate', ['linear'], ['zoom'], 10, 0.6, 13, 1.5];
+        const strokeBoost = ['case', ['==', ['get', 'stationId'], stationId], 2, 0];
+        map.setPaintProperty('station-circle', 'circle-radius', ['+', baseRadius, radiusBoost]);
+        map.setPaintProperty('station-circle', 'circle-stroke-width', ['+', baseStroke, strokeBoost]);
     }
 
     function flyToCell(h3id) {

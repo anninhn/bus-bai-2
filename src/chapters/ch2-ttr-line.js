@@ -3,7 +3,7 @@
  *
  * ECharts line: x = 72 giờ xuất phát (05:00–22:45), y = avg TTR.
  * Peak shading (markArea) cho AM 07:00–08:45 + PM 17:00–18:45.
- * Reference line TTR = 1.0 (ngưỡng cạnh tranh) dashed green.
+ * Reference line TTR = 1.0 — ngưỡng GTCC = xe máy (dashed green).
  *
  * Pattern B (CLAUDE.md): chart sticky 64vh, IntersectionObserver trên
  * .step__card để trigger highlight đồng bộ với narrative.
@@ -102,7 +102,7 @@ export async function initCh2() {
         yAxis: {
             type: 'value',
             name: 'TTR (lần)',
-            min: 1.0,
+            min: 0.9,
             max: 2.5,
             nameTextStyle: { color: C.textMuted, fontSize: 11 },
             axisLabel: { color: C.textMuted, formatter: (v) => v.toFixed(1) },
@@ -132,17 +132,17 @@ export async function initCh2() {
                         [{ coord: ['16:00'] }, { coord: ['18:00'], label: { formatter: 'CAO ĐIỂM CHIỀU' } }],
                     ],
                 },
-            },
-            {
-                // Competitiveness zone band (1,2–1,5×) — vùng GTCC bắt đầu
-                // cạnh tranh tốt với phương tiện cá nhân. Constant across states.
-                type: 'scatter',
-                data: [],
-                markArea: {
+                markLine: {
                     silent: true,
-                    itemStyle: { color: 'rgba(22, 163, 74, 0.10)', borderColor: 'rgba(22, 163, 74, 0.5)', borderWidth: 1, borderType: 'dashed' },
-                    label: { color: C.accentGreen, formatter: 'Vùng cạnh tranh 1,2–1,5×', fontSize: 10, position: 'insideTopRight' },
-                    data: [[{ yAxis: 1.2 }, { yAxis: 1.5 }]],
+                    symbol: 'none',
+                    lineStyle: { color: C.accentGreen, type: 'dashed', width: 1.5 },
+                    label: {
+                        color: C.accentGreen,
+                        fontSize: 10,
+                        position: 'insideEndTop',
+                        formatter: 'Thời gian GTCC = xe máy',
+                    },
+                    data: [{ yAxis: 1.0 }],
                 },
             },
         ],
@@ -152,24 +152,41 @@ export async function initCh2() {
     chart.setOption(buildOption(STATES.neutral));
 
     // ── Pattern B: IntersectionObserver trên .step__card ──────────
-    // Robust multi-card: track set of intersecting cards, apply the highest
-    // beat number. When none intersect, reset to neutral.
-    const steps = document.querySelectorAll('#ch2-steps .step');
-    const intersecting = new Set();
+    // Observe the CARD itself (not the 180vh .step container) so the
+    // highlight fires when the reader actually sees the card — not ~125vh
+    // earlier when the step first peeks into the viewport. Cards are
+    // ~180vh apart while the viewport is only 100vh, leaving a gap where
+    // no card is visible: a card scrolled past the top stays 'past' so its
+    // beat persists through that gap until the next card arrives, avoiding
+    // a flash back to neutral between cards.
+    const cards = document.querySelectorAll('#ch2-steps .step__card');
+    const cardStates = new Map(); // beat -> 'active' | 'past' | 'below'
+    cards.forEach(card => {
+        cardStates.set(Number(card.parentElement.dataset.beat), 'below');
+    });
     const cardObserver = new IntersectionObserver((entries) => {
         entries.forEach(entry => {
-            const beat = entry.target.dataset.beat;
-            if (entry.isIntersecting) intersecting.add(beat);
-            else intersecting.delete(beat);
+            const beat = Number(entry.target.parentElement.dataset.beat);
+            if (entry.isIntersecting) {
+                cardStates.set(beat, 'active');
+            } else {
+                // top<0 = scrolled past above viewport; top>0 = still below
+                cardStates.set(beat, entry.boundingClientRect.top < 0 ? 'past' : 'below');
+            }
         });
-        if (intersecting.size === 0) {
+        let active = null, pastMax = null;
+        cardStates.forEach((st, beat) => {
+            if (st === 'active') active = Math.max(active ?? -1, beat);
+            else if (st === 'past') pastMax = Math.max(pastMax ?? -1, beat);
+        });
+        const beat = active ?? pastMax;
+        if (beat === null) {
             chart.setOption(buildOption(STATES.neutral));
         } else {
-            const key = `beat${Math.max(...[...intersecting].map(Number))}`;
-            chart.setOption(buildOption(STATES[key] || STATES.neutral));
+            chart.setOption(buildOption(STATES[`beat${beat}`] || STATES.neutral));
         }
     }, { threshold: 0.05 });
-    steps.forEach(step => cardObserver.observe(step));
+    cards.forEach(card => cardObserver.observe(card));
 
     const resize = () => chart.resize();
     window.addEventListener('resize', resize);

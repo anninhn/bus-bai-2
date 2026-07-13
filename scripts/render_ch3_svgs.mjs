@@ -53,6 +53,16 @@ if (cfg.hcmc_boundary_enabled) {
 
 const iso = JSON.parse(readFileSync(join(DATA_DIR, 'isochrone_per_station.json'), 'utf8'));
 
+// ── Basemap (streets + rivers) — optional, built by `npm run extract:basemap` ─
+let basemap = null;
+const basemapPath = join(DATA_DIR, 'ch3_svgs', 'basemap.json');
+try {
+    basemap = JSON.parse(readFileSync(basemapPath, 'utf8'));
+    console.log(`[render] Loaded basemap: ${basemap.street_count} streets, ${basemap.river_count} rivers`);
+} catch (e) {
+    console.warn(`[render] basemap.json not found at ${basemapPath} — streets/rivers layers disabled. Run \`npm run extract:basemap\`.`);
+}
+
 // Resolve projection bounds
 let bounds;
 if (cfg.projection_bounds === 'auto') {
@@ -96,6 +106,79 @@ function polygonPoints(h3) {
         const [x, y] = project(lat, lng);
         return `${x.toFixed(2)},${y.toFixed(2)}`;
     }).join(' ');
+}
+
+// Build a single <path> SVG string for a basemap LINE layer.
+// filterFn: optional feature predicate (for tiered rendering by highway/waterway class).
+function basemapLinesPath(features, filterFn, color, width, opacity) {
+    if (!features || !features.length || width <= 0 || opacity <= 0) return '';
+    let d = '';
+    for (const f of features) {
+        if (filterFn && !filterFn(f)) continue;
+        const coords = f.coords;
+        if (!coords || coords.length < 2) continue;
+        for (let i = 0; i < coords.length; i++) {
+            const [lng, lat] = coords[i];
+            const [x, y] = project(lat, lng);
+            d += (i === 0 ? 'M' : 'L') + x.toFixed(1) + ',' + y.toFixed(1);
+        }
+    }
+    if (!d) return '';
+    return `    <path d="${d}" fill="none" stroke="${color}" stroke-width="${width}" stroke-opacity="${opacity}" stroke-linejoin="round" stroke-linecap="round"/>`;
+}
+
+// Build a single <path> for a basemap POLYGON layer (filled).
+// Each feature is a closed ring; we emit M..L..L..Z per ring.
+function basemapPolygonsPath(features, color, opacity) {
+    if (!features || !features.length || opacity <= 0) return '';
+    let d = '';
+    for (const f of features) {
+        const coords = f.coords;
+        if (!coords || coords.length < 3) continue;
+        for (let i = 0; i < coords.length; i++) {
+            const [lng, lat] = coords[i];
+            const [x, y] = project(lat, lng);
+            d += (i === 0 ? 'M' : 'L') + x.toFixed(1) + ',' + y.toFixed(1);
+        }
+        d += 'Z';
+    }
+    if (!d) return '';
+    return `    <path d="${d}" fill="${color}" fill-opacity="${opacity}" stroke="none"/>`;
+}
+
+// Classify streets into 3 width tiers (primary/trunk = widest, tertiary = narrowest).
+const STREET_TIER_PRIMARY = new Set(['primary', 'trunk', 'primary_link', 'trunk_link']);
+const STREET_TIER_SECONDARY = new Set(['secondary', 'secondary_link']);
+// tertiary + tertiary_link fall through to the narrowest tier.
+
+// ── Precompute basemap path strings (same projection for all 14 stations) ─
+let bgFillCircle = '';
+let waterFillPath = '';
+let waterRiverPath = '';
+let waterCanalPath = '';
+let waterStreamPath = '';
+let streetsPrimaryPath = '';
+let streetsSecondaryPath = '';
+let streetsTertiaryPath = '';
+
+if (basemap) {
+    if (cfg.water_fill_enabled) {
+        waterFillPath = basemapPolygonsPath(basemap.water_polygons, cfg.water_fill_color, cfg.water_fill_opacity);
+    }
+    if (cfg.water_line_enabled) {
+        waterRiverPath  = basemapLinesPath(basemap.water_lines, f => f.waterway === 'river',  cfg.water_line_color, cfg.water_line_width_river,  cfg.water_line_opacity);
+        waterCanalPath  = basemapLinesPath(basemap.water_lines, f => f.waterway === 'canal',  cfg.water_line_color, cfg.water_line_width_canal,  cfg.water_line_opacity);
+        waterStreamPath = basemapLinesPath(basemap.water_lines, f => f.waterway === 'stream', cfg.water_line_color, cfg.water_line_width_stream, cfg.water_line_opacity);
+    }
+    if (cfg.streets_enabled) {
+        streetsPrimaryPath   = basemapLinesPath(basemap.streets, f => STREET_TIER_PRIMARY.has(f.class),   cfg.streets_color, cfg.streets_width_primary,   cfg.streets_opacity);
+        streetsSecondaryPath = basemapLinesPath(basemap.streets, f => STREET_TIER_SECONDARY.has(f.class), cfg.streets_color, cfg.streets_width_secondary, cfg.streets_opacity);
+        streetsTertiaryPath  = basemapLinesPath(basemap.streets, f => !STREET_TIER_PRIMARY.has(f.class) && !STREET_TIER_SECONDARY.has(f.class), cfg.streets_color, cfg.streets_width_tertiary, cfg.streets_opacity);
+    }
+    if (cfg.bg_fill_enabled) {
+        bgFillCircle = `    <circle cx="${CIRCLE_CX}" cy="${CIRCLE_CY}" r="${CIRCLE_R}" fill="${cfg.bg_fill_color}"/>\n`;
+    }
+    console.log(`[render] basemap paths: water_fill ${waterFillPath ? basemap.water_polygons.length + ' polys' : 'off'}, water_lines ${[waterRiverPath, waterCanalPath, waterStreamPath].filter(Boolean).length + ' tiers'}, streets ${[streetsPrimaryPath, streetsSecondaryPath, streetsTertiaryPath].filter(Boolean).length + ' tiers'}`);
 }
 
 function buildSvg(station) {
@@ -159,12 +242,15 @@ function buildSvg(station) {
     }
 
     const clipId = `clip-${id}`;
-    // z-order (bottom → top): polygons → boundary → metro line → station marker
+    // z-order (bottom → top): bg fill → water fill → water lines (thin→thick)
+    // → streets (thin→thick) → boundary → hex polygons (data) → metro → station.
+    // Variable widths give the "real map" hierarchy vs the previous single-stroke sketch.
+    const layer = (...paths) => paths.filter(Boolean).map(p => p + '\n').join('');
     const body = `  <defs>
     <clipPath id="${clipId}"><circle cx="${CIRCLE_CX}" cy="${CIRCLE_CY}" r="${CIRCLE_R}"/></clipPath>
   </defs>
   <g clip-path="url(#${clipId})">
-${polygons.map(p => '    ' + p).join('\n')}
+${bgFillCircle}${waterFillPath ? waterFillPath + '\n' : ''}${layer(waterStreamPath, waterCanalPath, waterRiverPath, streetsTertiaryPath, streetsSecondaryPath, streetsPrimaryPath)}${polygons.map(p => '    ' + p).join('\n')}
     ${boundaryLine}
     ${metroLine}
     ${stationMarker}

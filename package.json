@@ -8,6 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "aggregate:ch3": "node scripts/aggregate_isochrone.mjs",
+    "extract:basemap": "node scripts/extract_basemap.mjs",
     "render:ch3": "node scripts/render_ch3_svgs.mjs"
   },
   "dependencies": {

@@ -1,37 +1,60 @@
 {
-  "_comment": "Visual params for Ch3 SVG render. Edit and re-run `npm run render:ch3` to iterate. Frontend code does NOT depend on these — only the generated SVG files do.",
+  "_comment": "Visual params for Ch3 SVG render. Style chốt session 9 — map-layer aesthetic matching Ch1 dark basemap. Re-run `npm run render:ch3` to iterate.",
 
   "size_px": 280,
   "circle_padding_px": 8,
   "projection_bounds": "auto",
 
   "buckets": [
-    {"max": 1.0, "color": "#3a3a48"},
-    {"max": 2.0, "color": "#3a3a48"},
-    {"max": 3.0, "color": "#F88E53"},
-    {"max": 99,  "color": "#9E0142"}
+    {"max": 1.0, "color": "#67e8f9"},
+    {"max": 2.0, "color": "#16a34a"},
+    {"max": 3.0, "color": "#eab308"},
+    {"max": 99,  "color": "#f97316"}
   ],
   "unreachable_color": "#2a2a35",
   "polygon_stroke_width": 0,
-  "polygon_opacity": 0.92,
+  "polygon_opacity": 0.78,
 
   "circle_stroke_width": 1.5,
   "circle_stroke_color": "#ffffff",
   "circle_stroke_opacity": 0.7,
 
+  "_basemap_note": "Streets from graphml + water polygons/lines from Overpass. Widths scaled to 280px from the 900px zoom aesthetic (ratio 0.311).",
+
+  "bg_fill_enabled": true,
+  "bg_fill_color": "#0e1015",
+
+  "water_fill_enabled": true,
+  "water_fill_color": "#163450",
+  "water_fill_opacity": 0.95,
+
+  "water_line_enabled": true,
+  "water_line_color": "#3b6e9f",
+  "water_line_opacity": 0.85,
+  "water_line_width_river": 0.9,
+  "water_line_width_canal": 0.5,
+  "water_line_width_stream": 0.25,
+
+  "streets_enabled": true,
+  "streets_color": "#5a6178",
+  "streets_opacity": 0.9,
+  "streets_width_primary": 0.4,
+  "streets_width_secondary": 0.25,
+  "streets_width_tertiary": 0.15,
+
   "hcmc_boundary_enabled": true,
-  "hcmc_boundary_color": "#6a6a7e",
+  "hcmc_boundary_color": "#5a5a6e",
   "hcmc_boundary_width": 0.9,
-  "hcmc_boundary_opacity": 0.55,
+  "hcmc_boundary_opacity": 0.4,
   "hcmc_boundary_simplify_stride": 3,
 
   "metro_line_width": 2.8,
   "metro_line_color": "#ec4899",
-  "metro_line_opacity": 0.9,
+  "metro_line_opacity": 0.95,
 
   "metro_dot_halo_radius": 11,
   "metro_dot_halo_color": "#ec4899",
-  "metro_dot_halo_opacity": 0.25,
+  "metro_dot_halo_opacity": 0.3,
 
   "metro_dot_radius": 5.5,
   "metro_dot_color": "#ec4899",
@@ -47,4 +70,3 @@
   "bg_color": "transparent",
   "output_dir": "public/data/ch3_svgs"
 }
-
