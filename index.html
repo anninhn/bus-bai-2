@@ -156,7 +156,7 @@
     </div>
   </section>
 
-  <!-- ─────────────── Ch3 — TTR per station dot plot ─────────────── -->
+  <!-- ─────────────── Ch3 — TTR per station: maps → dot plot ─────────────── -->
   <section class="scroll-section" id="ch3" data-chapter="3">
     <div class="scroll-section__sticky scroll-section__sticky--chart">
       <div class="chart-pane">
@@ -164,12 +164,47 @@
           <h2 class="chart-pane__title">Càng gần nhà ga, xe buýt càng kém cạnh tranh</h2>
           <p class="chart-pane__dek">Không phải mọi nhà ga đều có mức chênh lệch thời gian như nhau. Dữ liệu cho thấy khoảng cách giữa xe buýt và xe máy thay đổi đáng kể theo từng nhà ga và phạm vi thời gian tiếp cận.</p>
         </div>
-        <div id="ch3-chart" class="chart-canvas"></div>
+        <div id="ch3-chart" class="chart-canvas chart-canvas--ch3">
+          <div id="ch3-maps" class="ch3-maps-grid" aria-hidden="false">
+            <div id="ch3-spotlight" class="ch3-spotlight" aria-hidden="true"></div>
+          </div>
+          <div id="ch3-dotplot" class="ch3-dotplot" style="display:none"></div>
+        </div>
         <span id="ch3-placeholder-badge" class="data-badge">Dữ liệu mẫu — chờ data thật</span>
       </div>
     </div>
     <div class="scroll-section__steps" id="ch3-steps">
+      <article class="step" data-beat="0">
+        <div class="step__card">
+          <h2 class="step__title">14 nhà ga, 14 bức tranh tiếp cận</h2>
+          <p class="step__dek">
+            Mỗi vòng tròn là vùng phục vụ của một nhà ga metro Line 1. Vùng
+            <b>cam và đỏ</b> chỉ nơi xe buýt chậm <b>gấp đôi trở lên</b> so với
+            xe máy. Nhìn nhanh: ga nào có nhiều cam/đỏ nhất?
+          </p>
+        </div>
+      </article>
       <article class="step" data-beat="1">
+        <div class="step__card">
+          <h2 class="step__title">Bến Thành: ga kém cạnh tranh nhất</h2>
+          <p class="step__dek">
+            Xét trong vùng phục vụ ga Bến Thành, <b>49,47% diện tích</b> có TTR
+            ≥ 2× — tức xe buýt chậm gấp đôi xe máy trở lên. Đây là tỷ lệ
+            <b>cao nhất trong 14 ga</b>, bất chấp vị trí trung tâm biểu tượng.
+          </p>
+        </div>
+      </article>
+      <article class="step" data-beat="2">
+        <div class="step__card">
+          <h2 class="step__title">Tổng hợp thành con số</h2>
+          <p class="step__dek">
+            Để so sánh chính xác, mỗi ga được rút gọn thành TTR trung bình
+            trong vùng tiếp cận <b>60 phút</b>. Cuộn xuống để xem 14 ga dưới
+            dạng biểu đồ chấm.
+          </p>
+        </div>
+      </article>
+      <article class="step" data-beat="3">
         <div class="step__card">
           <h2 class="step__title">Ga Bến Thành, ngưỡng 60 phút</h2>
           <p class="step__dek">
@@ -179,7 +214,7 @@
           </p>
         </div>
       </article>
-      <article class="step" data-beat="2">
+      <article class="step" data-beat="4">
         <div class="step__card">
           <h2 class="step__title">Bốn ngưỡng thời gian tiếp cận</h2>
           <p class="step__dek">
@@ -190,7 +225,7 @@
           </p>
         </div>
       </article>
-      <article class="step" data-beat="3">
+      <article class="step" data-beat="5">
         <div class="step__card">
           <h2 class="step__title">Đặt 14 ga cạnh nhau</h2>
           <p class="step__dek">

@@ -78,7 +78,7 @@ const lazyObserver = new IntersectionObserver((entries, obs) => {
             obs.unobserve(entry.target);
         }
     });
-}, { rootMargin: '200px 0px', threshold: 0 });
+}, { rootMargin: '400px 0px', threshold: 0 });
 
 lazyTargets.forEach(t => {
     const el = document.querySelector(t.selector);

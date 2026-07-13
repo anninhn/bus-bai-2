@@ -1,0 +1,370 @@
+{
+  "generated_at": "2026-07-12T16:06:27.159Z",
+  "config_snapshot": {
+    "size_px": 280,
+    "circle_padding_px": 8,
+    "projection_bounds": "auto",
+    "buckets": [
+      {
+        "max": 1,
+        "color": "#3a3a48"
+      },
+      {
+        "max": 2,
+        "color": "#3a3a48"
+      },
+      {
+        "max": 3,
+        "color": "#F88E53"
+      },
+      {
+        "max": 99,
+        "color": "#9E0142"
+      }
+    ],
+    "unreachable_color": "#2a2a35",
+    "polygon_stroke_width": 0,
+    "polygon_opacity": 0.92,
+    "circle_stroke_width": 1.5,
+    "circle_stroke_color": "#ffffff",
+    "circle_stroke_opacity": 0.7,
+    "hcmc_boundary_enabled": true,
+    "hcmc_boundary_color": "#6a6a7e",
+    "hcmc_boundary_width": 0.9,
+    "hcmc_boundary_opacity": 0.55,
+    "hcmc_boundary_simplify_stride": 3,
+    "metro_line_width": 2.8,
+    "metro_line_color": "#ec4899",
+    "metro_line_opacity": 0.9,
+    "metro_dot_halo_radius": 11,
+    "metro_dot_halo_color": "#ec4899",
+    "metro_dot_halo_opacity": 0.25,
+    "metro_dot_radius": 5.5,
+    "metro_dot_color": "#ec4899",
+    "metro_dot_stroke": "#ffffff",
+    "metro_dot_stroke_width": 2,
+    "label_in_svg": true,
+    "label_font_size": 12,
+    "label_color": "#e2e8f0",
+    "label_position": "below",
+    "label_padding_px": 20,
+    "bg_color": "transparent",
+    "output_dir": "public/data/ch3_svgs"
+  },
+  "projection_bounds": {
+    "min_lat": 10.609928595459756,
+    "max_lat": 10.980205914370856,
+    "min_lng": 106.57208994277073,
+    "max_lng": 106.86364283453929
+  },
+  "stations": [
+    {
+      "id": 7003,
+      "name": "Bến Thành",
+      "svg_path": "public/data/ch3_svgs/station_7003.svg",
+      "byte_size": 473120,
+      "total_cells": 2632,
+      "pct_orange_2x": 49.47,
+      "mean_ttr": 2.082,
+      "ranking": {
+        "pct_red_3x": 2,
+        "pct_orange_2x": 1,
+        "mean_ttr_60min": 3,
+        "mean_ttr": 1
+      },
+      "bucket_counts": {
+        "under_1x": 20,
+        "1_to_2x": 1310,
+        "2_to_3x": 1069,
+        "over_3x": 233,
+        "unreachable": 0
+      }
+    },
+    {
+      "id": 7004,
+      "name": "Nhà hát Thành phố",
+      "svg_path": "public/data/ch3_svgs/station_7004.svg",
+      "byte_size": 462568,
+      "total_cells": 2569,
+      "pct_orange_2x": 47.26,
+      "mean_ttr": 2.037,
+      "ranking": {
+        "pct_red_3x": 5,
+        "pct_orange_2x": 2,
+        "mean_ttr_60min": 2,
+        "mean_ttr": 3
+      },
+      "bucket_counts": {
+        "under_1x": 15,
+        "1_to_2x": 1340,
+        "2_to_3x": 1039,
+        "over_3x": 175,
+        "unreachable": 0
+      }
+    },
+    {
+      "id": 7005,
+      "name": "Ba Son",
+      "svg_path": "public/data/ch3_svgs/station_7005.svg",
+      "byte_size": 455021,
+      "total_cells": 2525,
+      "pct_orange_2x": 45.94,
+      "mean_ttr": 2.031,
+      "ranking": {
+        "pct_red_3x": 6,
+        "pct_orange_2x": 3,
+        "mean_ttr_60min": 4,
+        "mean_ttr": 5
+      },
+      "bucket_counts": {
+        "under_1x": 10,
+        "1_to_2x": 1355,
+        "2_to_3x": 992,
+        "over_3x": 168,
+        "unreachable": 0
+      }
+    },
+    {
+      "id": 7006,
+      "name": "Văn Thánh",
+      "svg_path": "public/data/ch3_svgs/station_7006.svg",
+      "byte_size": 442853,
+      "total_cells": 2454,
+      "pct_orange_2x": 26.73,
+      "mean_ttr": 1.866,
+      "ranking": {
+        "pct_red_3x": 12,
+        "pct_orange_2x": 9,
+        "mean_ttr_60min": 9,
+        "mean_ttr": 11
+      },
+      "bucket_counts": {
+        "under_1x": 10,
+        "1_to_2x": 1788,
+        "2_to_3x": 555,
+        "over_3x": 101,
+        "unreachable": 0
+      }
+    },
+    {
+      "id": 7007,
+      "name": "Tân Cảng",
+      "svg_path": "public/data/ch3_svgs/station_7007.svg",
+      "byte_size": 440169,
+      "total_cells": 2439,
+      "pct_orange_2x": 28.82,
+      "mean_ttr": 1.929,
+      "ranking": {
+        "pct_red_3x": 9,
+        "pct_orange_2x": 8,
+        "mean_ttr_60min": 7,
+        "mean_ttr": 7
+      },
+      "bucket_counts": {
+        "under_1x": 4,
+        "1_to_2x": 1732,
+        "2_to_3x": 576,
+        "over_3x": 127,
+        "unreachable": 0
+      }
+    },
+    {
+      "id": 7008,
+      "name": "Thảo Điền",
+      "svg_path": "public/data/ch3_svgs/station_7008.svg",
+      "byte_size": 430904,
+      "total_cells": 2384,
+      "pct_orange_2x": 22.82,
+      "mean_ttr": 1.883,
+      "ranking": {
+        "pct_red_3x": 11,
+        "pct_orange_2x": 13,
+        "mean_ttr_60min": 11,
+        "mean_ttr": 9
+      },
+      "bucket_counts": {
+        "under_1x": 8,
+        "1_to_2x": 1832,
+        "2_to_3x": 442,
+        "over_3x": 102,
+        "unreachable": 0
+      }
+    },
+    {
+      "id": 7009,
+      "name": "An Phú",
+      "svg_path": "public/data/ch3_svgs/station_7009.svg",
+      "byte_size": 418300,
+      "total_cells": 2311,
+      "pct_orange_2x": 23.8,
+      "mean_ttr": 1.881,
+      "ranking": {
+        "pct_red_3x": 10,
+        "pct_orange_2x": 11,
+        "mean_ttr_60min": 10,
+        "mean_ttr": 10
+      },
+      "bucket_counts": {
+        "under_1x": 6,
+        "1_to_2x": 1755,
+        "2_to_3x": 444,
+        "over_3x": 106,
+        "unreachable": 0
+      }
+    },
+    {
+      "id": 7010,
+      "name": "Rạch Chiếc",
+      "svg_path": "public/data/ch3_svgs/station_7010.svg",
+      "byte_size": 397299,
+      "total_cells": 2189,
+      "pct_orange_2x": 22.98,
+      "mean_ttr": 1.837,
+      "ranking": {
+        "pct_red_3x": 14,
+        "pct_orange_2x": 12,
+        "mean_ttr_60min": 12,
+        "mean_ttr": 12
+      },
+      "bucket_counts": {
+        "under_1x": 6,
+        "1_to_2x": 1680,
+        "2_to_3x": 427,
+        "over_3x": 76,
+        "unreachable": 0
+      }
+    },
+    {
+      "id": 7011,
+      "name": "Phước Long",
+      "svg_path": "public/data/ch3_svgs/station_7011.svg",
+      "byte_size": 374444,
+      "total_cells": 2056,
+      "pct_orange_2x": 35.41,
+      "mean_ttr": 1.927,
+      "ranking": {
+        "pct_red_3x": 8,
+        "pct_orange_2x": 7,
+        "mean_ttr_60min": 8,
+        "mean_ttr": 8
+      },
+      "bucket_counts": {
+        "under_1x": 10,
+        "1_to_2x": 1318,
+        "2_to_3x": 619,
+        "over_3x": 109,
+        "unreachable": 0
+      }
+    },
+    {
+      "id": 7012,
+      "name": "Bình Thái",
+      "svg_path": "public/data/ch3_svgs/station_7012.svg",
+      "byte_size": 364529,
+      "total_cells": 1999,
+      "pct_orange_2x": 43.62,
+      "mean_ttr": 2.077,
+      "ranking": {
+        "pct_red_3x": 1,
+        "pct_orange_2x": 5,
+        "mean_ttr_60min": 1,
+        "mean_ttr": 2
+      },
+      "bucket_counts": {
+        "under_1x": 4,
+        "1_to_2x": 1123,
+        "2_to_3x": 692,
+        "over_3x": 180,
+        "unreachable": 0
+      }
+    },
+    {
+      "id": 7013,
+      "name": "Thủ Đức",
+      "svg_path": "public/data/ch3_svgs/station_7013.svg",
+      "byte_size": 352556,
+      "total_cells": 1930,
+      "pct_orange_2x": 43.47,
+      "mean_ttr": 2.012,
+      "ranking": {
+        "pct_red_3x": 4,
+        "pct_orange_2x": 6,
+        "mean_ttr_60min": 6,
+        "mean_ttr": 6
+      },
+      "bucket_counts": {
+        "under_1x": 4,
+        "1_to_2x": 1087,
+        "2_to_3x": 690,
+        "over_3x": 149,
+        "unreachable": 0
+      }
+    },
+    {
+      "id": 7014,
+      "name": "Đại học Quốc Gia",
+      "svg_path": "public/data/ch3_svgs/station_7014.svg",
+      "byte_size": 319125,
+      "total_cells": 1738,
+      "pct_orange_2x": 17.09,
+      "mean_ttr": 1.605,
+      "ranking": {
+        "pct_red_3x": 13,
+        "pct_orange_2x": 14,
+        "mean_ttr_60min": 14,
+        "mean_ttr": 14
+      },
+      "bucket_counts": {
+        "under_1x": 33,
+        "1_to_2x": 1408,
+        "2_to_3x": 231,
+        "over_3x": 66,
+        "unreachable": 0
+      }
+    },
+    {
+      "id": 7015,
+      "name": "Bến xe Suối Tiên",
+      "svg_path": "public/data/ch3_svgs/station_7015.svg",
+      "byte_size": 296880,
+      "total_cells": 1611,
+      "pct_orange_2x": 24.71,
+      "mean_ttr": 1.796,
+      "ranking": {
+        "pct_red_3x": 7,
+        "pct_orange_2x": 10,
+        "mean_ttr_60min": 13,
+        "mean_ttr": 13
+      },
+      "bucket_counts": {
+        "under_1x": 15,
+        "1_to_2x": 1198,
+        "2_to_3x": 297,
+        "over_3x": 101,
+        "unreachable": 0
+      }
+    },
+    {
+      "id": 7016,
+      "name": "Khu Công nghệ Cao",
+      "svg_path": "public/data/ch3_svgs/station_7016.svg",
+      "byte_size": 329858,
+      "total_cells": 1800,
+      "pct_orange_2x": 44.83,
+      "mean_ttr": 2.036,
+      "ranking": {
+        "pct_red_3x": 3,
+        "pct_orange_2x": 4,
+        "mean_ttr_60min": 5,
+        "mean_ttr": 4
+      },
+      "bucket_counts": {
+        "under_1x": 5,
+        "1_to_2x": 988,
+        "2_to_3x": 654,
+        "over_3x": 153,
+        "unreachable": 0
+      }
+    }
+  ]
+}

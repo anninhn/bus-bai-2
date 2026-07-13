@@ -1,0 +1,50 @@
+{
+  "_comment": "Visual params for Ch3 SVG render. Edit and re-run `npm run render:ch3` to iterate. Frontend code does NOT depend on these — only the generated SVG files do.",
+
+  "size_px": 280,
+  "circle_padding_px": 8,
+  "projection_bounds": "auto",
+
+  "buckets": [
+    {"max": 1.0, "color": "#3a3a48"},
+    {"max": 2.0, "color": "#3a3a48"},
+    {"max": 3.0, "color": "#F88E53"},
+    {"max": 99,  "color": "#9E0142"}
+  ],
+  "unreachable_color": "#2a2a35",
+  "polygon_stroke_width": 0,
+  "polygon_opacity": 0.92,
+
+  "circle_stroke_width": 1.5,
+  "circle_stroke_color": "#ffffff",
+  "circle_stroke_opacity": 0.7,
+
+  "hcmc_boundary_enabled": true,
+  "hcmc_boundary_color": "#6a6a7e",
+  "hcmc_boundary_width": 0.9,
+  "hcmc_boundary_opacity": 0.55,
+  "hcmc_boundary_simplify_stride": 3,
+
+  "metro_line_width": 2.8,
+  "metro_line_color": "#ec4899",
+  "metro_line_opacity": 0.9,
+
+  "metro_dot_halo_radius": 11,
+  "metro_dot_halo_color": "#ec4899",
+  "metro_dot_halo_opacity": 0.25,
+
+  "metro_dot_radius": 5.5,
+  "metro_dot_color": "#ec4899",
+  "metro_dot_stroke": "#ffffff",
+  "metro_dot_stroke_width": 2,
+
+  "label_in_svg": true,
+  "label_font_size": 12,
+  "label_color": "#e2e8f0",
+  "label_position": "below",
+  "label_padding_px": 20,
+
+  "bg_color": "transparent",
+  "output_dir": "public/data/ch3_svgs"
+}
+

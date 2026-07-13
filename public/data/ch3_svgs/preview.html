@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"/>
+<title>Ch3 SVG Preview — CHECKPOINT 1</title>
+<style>
+  body { background: #15151f; color: #e2e8f0; font-family: Inter, -apple-system, sans-serif; margin: 24px; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  .meta { color: #64748b; font-size: 12px; margin-bottom: 24px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 28px; }
+  .cell { margin: 0; position: relative; text-align: center; }
+  .cell img { width: 100%; height: auto; display: block; }
+  .cell__rank { position: absolute; top: -8px; left: -8px; background: #0891b2; color: white; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; z-index: 1; }
+  .rank-1 { background: #f97316 !important; }
+  .rank-2, .rank-3 { background: #0891b2; }
+  .cell figcaption { margin-top: 8px; }
+  .cell__name { font-size: 13px; font-weight: 600; }
+  .cell__metric { font-size: 11px; color: #94a3b8; margin-top: 2px; }
+  .cell__metric b { color: #e2e8f0; }
+</style></head>
+<body>
+<h1>Ch3 SVG preview — CHECKPOINT 1</h1>
+<div class="meta">14 circular isochrones. Rank by % area TTR ≥ 2×. Generated 2026-07-12T16:06:27.160Z</div>
+<div class="grid">
+    <figure class="cell" data-station-id="7003">
+      <div class="cell__rank rank-1">#1</div>
+      <img src="station_7003.svg" alt="Bến Thành"/>
+      <figcaption>
+        <div class="cell__name">Bến Thành</div>
+        <div class="cell__metric">TTR ≥ 2×: <b>49.47%</b></div>
+        <div class="cell__metric">Mean TTR: <b>2.082</b></div>
+      </figcaption>
+    </figure>
+    <figure class="cell" data-station-id="7004">
+      <div class="cell__rank rank-2">#2</div>
+      <img src="station_7004.svg" alt="Nhà hát Thành phố"/>
+      <figcaption>
+        <div class="cell__name">Nhà hát Thành phố</div>
+        <div class="cell__metric">TTR ≥ 2×: <b>47.26%</b></div>
+        <div class="cell__metric">Mean TTR: <b>2.037</b></div>
+      </figcaption>
+    </figure>
+    <figure class="cell" data-station-id="7005">
+      <div class="cell__rank rank-3">#3</div>
+      <img src="station_7005.svg" alt="Ba Son"/>
+      <figcaption>
+        <div class="cell__name">Ba Son</div>
+        <div class="cell__metric">TTR ≥ 2×: <b>45.94%</b></div>
+        <div class="cell__metric">Mean TTR: <b>2.031</b></div>
+      </figcaption>
+    </figure>
+    <figure class="cell" data-station-id="7006">
+      <div class="cell__rank rank-9">#9</div>
+      <img src="station_7006.svg" alt="Văn Thánh"/>
+      <figcaption>
+        <div class="cell__name">Văn Thánh</div>
+        <div class="cell__metric">TTR ≥ 2×: <b>26.73%</b></div>
+        <div class="cell__metric">Mean TTR: <b>1.866</b></div>
+      </figcaption>
+    </figure>
+    <figure class="cell" data-station-id="7007">
+      <div class="cell__rank rank-8">#8</div>
+      <img src="station_7007.svg" alt="Tân Cảng"/>
+      <figcaption>
+        <div class="cell__name">Tân Cảng</div>
+        <div class="cell__metric">TTR ≥ 2×: <b>28.82%</b></div>
+        <div class="cell__metric">Mean TTR: <b>1.929</b></div>
+      </figcaption>
+    </figure>
+    <figure class="cell" data-station-id="7008">
+      <div class="cell__rank rank-13">#13</div>
+      <img src="station_7008.svg" alt="Thảo Điền"/>
+      <figcaption>
+        <div class="cell__name">Thảo Điền</div>
+        <div class="cell__metric">TTR ≥ 2×: <b>22.82%</b></div>
+        <div class="cell__metric">Mean TTR: <b>1.883</b></div>
+      </figcaption>
+    </figure>
+    <figure class="cell" data-station-id="7009">
+      <div class="cell__rank rank-11">#11</div>
+      <img src="station_7009.svg" alt="An Phú"/>
+      <figcaption>
+        <div class="cell__name">An Phú</div>
+        <div class="cell__metric">TTR ≥ 2×: <b>23.8%</b></div>
+        <div class="cell__metric">Mean TTR: <b>1.881</b></div>
+      </figcaption>
+    </figure>
+    <figure class="cell" data-station-id="7010">
+      <div class="cell__rank rank-12">#12</div>
+      <img src="station_7010.svg" alt="Rạch Chiếc"/>
+      <figcaption>
+        <div class="cell__name">Rạch Chiếc</div>
+        <div class="cell__metric">TTR ≥ 2×: <b>22.98%</b></div>
+        <div class="cell__metric">Mean TTR: <b>1.837</b></div>
+      </figcaption>
+    </figure>
+    <figure class="cell" data-station-id="7011">
+      <div class="cell__rank rank-7">#7</div>
+      <img src="station_7011.svg" alt="Phước Long"/>
+      <figcaption>
+        <div class="cell__name">Phước Long</div>
+        <div class="cell__metric">TTR ≥ 2×: <b>35.41%</b></div>
+        <div class="cell__metric">Mean TTR: <b>1.927</b></div>
+      </figcaption>
+    </figure>
+    <figure class="cell" data-station-id="7012">
+      <div class="cell__rank rank-5">#5</div>
+      <img src="station_7012.svg" alt="Bình Thái"/>
+      <figcaption>
+        <div class="cell__name">Bình Thái</div>
+        <div class="cell__metric">TTR ≥ 2×: <b>43.62%</b></div>
+        <div class="cell__metric">Mean TTR: <b>2.077</b></div>
+      </figcaption>
+    </figure>
+    <figure class="cell" data-station-id="7013">
+      <div class="cell__rank rank-6">#6</div>
+      <img src="station_7013.svg" alt="Thủ Đức"/>
+      <figcaption>
+        <div class="cell__name">Thủ Đức</div>
+        <div class="cell__metric">TTR ≥ 2×: <b>43.47%</b></div>
+        <div class="cell__metric">Mean TTR: <b>2.012</b></div>
+      </figcaption>
+    </figure>
+    <figure class="cell" data-station-id="7014">
+      <div class="cell__rank rank-14">#14</div>
+      <img src="station_7014.svg" alt="Đại học Quốc Gia"/>
+      <figcaption>
+        <div class="cell__name">Đại học Quốc Gia</div>
+        <div class="cell__metric">TTR ≥ 2×: <b>17.09%</b></div>
+        <div class="cell__metric">Mean TTR: <b>1.605</b></div>
+      </figcaption>
+    </figure>
+    <figure class="cell" data-station-id="7015">
+      <div class="cell__rank rank-10">#10</div>
+      <img src="station_7015.svg" alt="Bến xe Suối Tiên"/>
+      <figcaption>
+        <div class="cell__name">Bến xe Suối Tiên</div>
+        <div class="cell__metric">TTR ≥ 2×: <b>24.71%</b></div>
+        <div class="cell__metric">Mean TTR: <b>1.796</b></div>
+      </figcaption>
+    </figure>
+    <figure class="cell" data-station-id="7016">
+      <div class="cell__rank rank-4">#4</div>
+      <img src="station_7016.svg" alt="Khu Công nghệ Cao"/>
+      <figcaption>
+        <div class="cell__name">Khu Công nghệ Cao</div>
+        <div class="cell__metric">TTR ≥ 2×: <b>44.83%</b></div>
+        <div class="cell__metric">Mean TTR: <b>2.036</b></div>
+      </figcaption>
+    </figure>
+</div>
+</body></html>
