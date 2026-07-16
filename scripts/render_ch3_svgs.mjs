@@ -39,11 +39,11 @@ const cfg = JSON.parse(readFileSync(CONFIG_PATH, 'utf8'));
 // Strip _comment if present
 delete cfg._comment;
 
-// HCMC boundary lives in parent folder. Dynamic-import to avoid copying data.
+// HCMC boundary vendored into src/data/ (same source as Bài 1 root hcmc.js).
 let hcmcBoundary = null;
 if (cfg.hcmc_boundary_enabled) {
     try {
-        const hcmcUrl = pathToFileURL(join(ROOT, '..', 'hcmc.js'));
+        const hcmcUrl = pathToFileURL(join(ROOT, 'src', 'data', 'hcmc.js'));
         ({ hcmcBoundary } = await import(hcmcUrl.href));
         console.log(`[render] Loaded HCMC boundary: ${hcmcBoundary.coordinates.length} points`);
     } catch (e) {

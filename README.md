@@ -6,9 +6,10 @@ Bài 1 nằm ở `../visualization/` (repo `bus-metro`).
 
 ## Raw data
 
-Raw CSVs + thesis + spatial data (`busStations.js`, `metroLine1.js`, `hcmc.js`) nằm ở
-`../` (parent `VNExpress/`). KHÔNG copy vào repo này — dùng preprocessing scripts
-để xuất JSON compact vào `public/data/`.
+Raw CSVs + thesis `.docx` nằm ở `../` (parent `VNExpress/`) và được `.gitignore`
+trừ away. Spatial data (`busStations.js`, `metroLine1.js`, `hcmc.js`) **đã vendor**
+vào `src/data/` để repo self-contained — cùng source với Bài 1 root. Preprocessing
+scripts (`scripts/*.mjs`) xuất JSON compact vào `public/data/`.
 
 ## Dev
 
@@ -19,5 +20,6 @@ npm run dev
 
 ## Stack
 
-Vite 6 + MapLibre GL + Three.js + ECharts + Scrollama. Xem `../visualization/HANDOFF.md`
-cho canonical pattern (MapLibre CustomLayer + Three.js, scrollama triggers, design tokens).
+Vite 6 + MapLibre GL + ECharts + h3-js. Xem `HANDOFF.md` trong repo này cho
+mapping với Bài 1, và `../visualization/HANDOFF.md` cho canonical pattern
+(MapLibre layers, ECharts config, design tokens).

@@ -12,8 +12,8 @@
  *   Phase dotplot (beats 4–6): ECharts scatter (y = 14 ga, x = mean TTR
  *     theo ngưỡng ≤15/30/45/60 phút). Reference line TTR = 1.0 dashed.
  *     - beat 4 → chart 'beat1': chỉ Bến Thành @60 phút sáng (2,02×)
- *     - beat 5 → chart 'beat2': 4 chấm của Bến Thành sáng (4 ngưỡng)
- *     - beat 6 → chart 'beat3': toàn bộ 14 ga sáng (full reveal)
+ *     - beat 5 → chart 'beat2': 14 ga ở ngưỡng 60 phút (mở rộng từ BT ra toàn tuyến)
+ *     - beat 6 → chart 'beat3': toàn bộ 14 ga × 4 ngưỡng (full reveal)
  *
  * Pattern B (CLAUDE.md): IntersectionObserver trên .step__card. Track set
  * của các card đang intersect, apply beat cao nhất. Không intersect →
@@ -31,24 +31,16 @@ const C = {
     accentGreen: '#16a34a',
 };
 
-// TTR-band colors — same 4 hues as the circular maps (config buckets) so the
-// grid and the dot plot read as one legend. Blue = transit faster than xe máy,
-// orange = transit ≥ 3× slower.
-const TTR_BANDS = [
-    { lt: 1, label: '< 1×', color: '#67e8f9' },
-    { gte: 1, lt: 2, label: '1–2×', color: '#16a34a' },
-    { gte: 2, lt: 3, label: '2–3×', color: '#eab308' },
-    { gte: 3, label: '≥ 3×', color: '#f97316' },
+// Threshold palette — one color per travel-time threshold (15/30/45/60 min).
+// Dots within a threshold share a color so the legend maps 1:1 to what the
+// reader sees on the chart. Cool/pink hues avoid clash with the green
+// "vùng cạnh tranh" zone and the old TTR-band colors.
+const THRESHOLD_COLORS = [
+    '#facc15',  // ≤ 15 min — bright yellow
+    '#06b6d4',  // ≤ 30 min — bright cyan
+    '#f97316',  // ≤ 45 min — bold orange
+    '#a855f7',  // ≤ 60 min — deep purple
 ];
-// Map a TTR value to its band color. Boundaries mirror aggregate_isochrone's
-// bucketFor (m < max) so morph flights land on dots of the same color.
-function ttrBandColor(v) {
-    if (v == null) return '#f97316';
-    if (v < 1) return '#67e8f9';
-    if (v < 2) return '#16a34a';
-    if (v < 3) return '#eab308';
-    return '#f97316';
-}
 const FOCUS_STATION = 'Bến Thành';
 const FOCUS_STATION_ID = 7003;
 const FOCUS_THRESHOLD = 3; // 60-min index (thresholds = [15,30,45,60])
@@ -98,9 +90,10 @@ function buildSeries(stations, thresholds, state) {
                     opacity = isFocus ? 1 : 0.14;
                     size = isFocus ? 20 : 8;
                 } else if (state === 'beat2') {
-                    const isFocus = s.name === FOCUS_STATION;
-                    opacity = isFocus ? 1 : 0.14;
-                    size = isFocus ? 15 : 8;
+                    // 14 dots at 60-min threshold — one per station, all focal.
+                    const isFocalThreshold = ti === FOCUS_THRESHOLD;
+                    opacity = isFocalThreshold ? 1 : 0.14;
+                    size = isFocalThreshold ? 14 : 8;
                 } else { // beat3 — full reveal
                     opacity = 1; size = 11;
                 }
@@ -299,10 +292,6 @@ export async function initCh3() {
         if (resp.ok) data = await resp.json();
     } catch (e) { console.warn('[ch3] ttr_station.json load failed', e); }
 
-    const placeholder = data._placeholder;
-    const badge = document.getElementById('ch3-placeholder-badge');
-    if (badge) badge.style.display = placeholder ? '' : 'none';
-
     const thresholds = data.thresholds_min || [15, 30, 45, 60];
     const stations = [...(data.stations || [])];
     const stationNames = stations.map(s => s.name);
@@ -318,18 +307,21 @@ export async function initCh3() {
     const buildOption = (state) => ({
         backgroundColor: 'transparent',
         textStyle: { fontFamily: "'Inter', -apple-system, sans-serif" },
+        // Top-level palette: assigned to each series by index. The 4 threshold
+        // series get THRESHOLD_COLORS; the 5th series (markArea only, no data)
+        // is unaffected since it doesn't render dots.
+        color: THRESHOLD_COLORS,
         grid: { top: 40, bottom: 64, left: 120, right: 28, containLabel: false },
-        visualMap: {
-            // Maps each dot's TTR value (dimension 0) to one of 4 band colors,
-            // matching the circular maps. Doubles as the chart legend.
-            type: 'piecewise',
-            dimension: 0,
-            pieces: TTR_BANDS,
+        legend: {
+            // Threshold legend — one entry per series (= one per threshold).
+            // Replaces the old TTR-band visualMap so the legend matches the
+            // dot colors exactly.
             orient: 'horizontal',
             bottom: 8,
             right: 12,
             itemWidth: 9,
             itemHeight: 9,
+            itemGap: 14,
             textStyle: { color: C.textMuted, fontSize: 11 },
         },
         tooltip: {
@@ -440,20 +432,17 @@ export async function initCh3() {
         }
         if (dotPositions.size === 0) throw new Error('no dot positions computed');
 
-        // 4. Spawn flight circles at slot centers. Each flight is colored by
-        // its station's TTR at the focal (60-min) threshold, so it matches the
-        // landing dot's visualMap-assigned color.
-        const flightColors = new Map();
-        stations.forEach(s => {
-            flightColors.set(s.id, ttrBandColor(s.mean_ttr?.[FOCUS_THRESHOLD]));
-        });
+        // 4. Spawn flight circles at slot centers. All flights land on @60-min
+        // threshold dots, so they share one color — the 60-min threshold color.
+        // This keeps the morph visually continuous with the post-morph chart.
+        const flightColor = THRESHOLD_COLORS[FOCUS_THRESHOLD];
         const flights = [];
         slotCenters.forEach((center, stationId) => {
             const target = dotPositions.get(stationId);
             if (!target) return;
             const el = document.createElement('div');
             el.className = 'ch3-flight-circle';
-            el.style.backgroundColor = flightColors.get(stationId) || '#f97316';
+            el.style.backgroundColor = flightColor;
             el.style.transform = `translate(${center.x - FLIGHT_RADIUS}px, ${center.y - FLIGHT_RADIUS}px)`;
             containerEl.appendChild(el);
             flights.push({ el, from: center, to: target });

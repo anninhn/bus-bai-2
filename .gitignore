@@ -1,6 +1,8 @@
+# Dependencies
+node_modules/
+
 # Build output
 dist/
-node_modules/
 
 # OS / editor noise
 .DS_Store
@@ -9,4 +11,10 @@ node_modules/
 # Local env / secrets
 .env
 .env.local
+
+# Thesis / raw data (regenerate via preprocessing scripts)
+*.docx
+*.ipynb
+
+# Generated artifacts (regenerate via scripts/render_ch3_svgs.mjs)
 public/data/ch3_svgs/zoom/

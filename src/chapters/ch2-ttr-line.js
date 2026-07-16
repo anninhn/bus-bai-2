@@ -63,10 +63,6 @@ export async function initCh2() {
         if (resp.ok) data = await resp.json();
     } catch (e) { console.warn('[ch2] ttr_temporal.json load failed', e); }
 
-    const placeholder = data._placeholder;
-    const badge = document.getElementById('ch2-placeholder-badge');
-    if (badge) badge.style.display = placeholder ? '' : 'none';
-
     const times = data.times || [];
     const avg = data.avg_ttr || [];
 
